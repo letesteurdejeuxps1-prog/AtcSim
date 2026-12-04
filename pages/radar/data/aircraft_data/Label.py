@@ -117,7 +117,12 @@ class Label:
         if self.should_display_mode_v:
             velocity_data = [
                 ("gs", str(aircraft.gs)),
-                ("req_vertical_speed", str(aircraft.rate_of_climb_req)),
+                (
+                    "req_vertical_speed",
+                    str(aircraft.rate_of_climb_req)
+                    if aircraft.fixed_vertical_speed
+                    else "",
+                ),
                 ("act_vertical_speed", str(aircraft.rate_of_climb_act)),
             ]
         else:
@@ -126,6 +131,16 @@ class Label:
                 ("req_vertical_speed", ''),
                 ("act_vertical_speed", ''),
             ]
+
+        level_data = [
+            ("act_level", format_label_level(aircraft.altitude_act)),
+        ]
+        if format_label_level(aircraft.altitude_act) != format_label_level(aircraft.altitude_req):
+            level_data.extend([
+                ("level_separator", "/"),
+                ("req_level", format_label_level(aircraft.altitude_req)),
+            ])
+        level_data.append(("nav_mode", aircraft.nav_mode))
 
         lines = [
             [
@@ -138,11 +153,7 @@ class Label:
                 ("squawk_status", squawk_status if self.should_display_mode_s else ""),
                 ("next_sector", self.next_sector),
             ],
-            [
-                ("act_level", format_label_level(aircraft.altitude_act)),
-                ("req_level", format_label_level(aircraft.altitude_req)),
-                ("nav_mode", aircraft.nav_mode),
-            ],
+            level_data,
             [
                 ("pfl", self.pfl),
                 ("tfl", self.tfl),

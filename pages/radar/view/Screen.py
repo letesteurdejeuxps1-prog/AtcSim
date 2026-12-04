@@ -37,6 +37,11 @@ class Screen:
     def fill_bg(self):
         self.surface.fill(self.radar_color_bg)
 
+    def resize(self, surface: pygame.Surface, width: int):
+        self.surface = surface
+        self.drawer.surface = surface
+        self.main_menu.resize(width)
+
     def draw_airspace(self, asp: Airspace):
         for area in asp.areas:
             self.drawer.draw_area(area.coordinates_converted)

@@ -39,9 +39,15 @@ class Main:
         pygame.mixer.init()
         self.font = pygame.font.SysFont("consolas", 14)
         info = pygame.display.Info()
-        self.variables.display_width = info.current_w
-        self.variables.display_height = info.current_h
-        self.main_surface = pygame.display.set_mode((self.variables.display_width, self.variables.display_height))
+        self.desktop_size = (info.current_w, info.current_h)
+        self.windowed_size = (
+            min(1280, info.current_w),
+            min(800, info.current_h),
+        )
+        self.minimum_window_size = (1024, 600)
+        self.is_windowed_fullscreen = False
+        self.variables.display_width, self.variables.display_height = self.windowed_size
+        self.main_surface = pygame.display.set_mode(self.windowed_size, pygame.RESIZABLE)
         self.main_clock: pygame.time.Clock = pygame.time.Clock()
 
         # Init objects
@@ -99,6 +105,31 @@ class Main:
             if point.abbreviation:
                 navigation_points[point.abbreviation.upper()] = (point.pos_x, point.pos_y)
         self.aircraft_handler.set_navigation_points(navigation_points)
+        self.aircraft_window.set_navigation_points(set(navigation_points))
+
+    def resize_window(self, width: int, height: int, flags: int = pygame.RESIZABLE):
+        if flags != pygame.NOFRAME:
+            width = max(self.minimum_window_size[0], width)
+            height = max(self.minimum_window_size[1], height)
+        old_width = self.variables.display_width
+        old_height = self.variables.display_height
+        self.main_surface = pygame.display.set_mode((width, height), flags)
+        self.variables.display_width = width
+        self.variables.display_height = height
+        self.variables.display_width_half = width // 2
+        self.variables.display_height_half = height // 2
+        self.camera.cam_offset_x -= (width - old_width) / 2
+        self.camera.cam_offset_y -= (height - old_height) / 2
+        self.screen.resize(self.main_surface, width)
+
+    def toggle_windowed_fullscreen(self):
+        if self.is_windowed_fullscreen:
+            self.is_windowed_fullscreen = False
+            self.resize_window(*self.windowed_size, flags=pygame.RESIZABLE)
+        else:
+            self.windowed_size = pygame.display.get_window_size()
+            self.is_windowed_fullscreen = True
+            self.resize_window(*self.desktop_size, flags=pygame.NOFRAME)
 
     def run(self):
         while self.is_running:

@@ -44,6 +44,7 @@ class Aircraft:
 
         self.rate_of_climb_req = 0
         self.rate_of_climb_act = 0
+        self.fixed_vertical_speed = False
 
         self.acceleration_gradient = 0
 
@@ -92,7 +93,11 @@ class Aircraft:
             return
 
         climb_direction = 1 if altitude_difference > 0 else -1
-        climb_rate = abs(self.rate_of_climb_req) or 1500
+        climb_rate = (
+            abs(self.rate_of_climb_req)
+            if self.fixed_vertical_speed
+            else 1500
+        )
         self.rate_of_climb_act = climb_direction * climb_rate
         altitude_change = climb_rate * elapsed_time / 60
 

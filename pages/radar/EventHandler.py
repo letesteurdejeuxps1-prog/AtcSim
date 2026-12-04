@@ -20,6 +20,10 @@ class EventHandler:
 
     def handle_event(self, event: pygame.event.Event):
 
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_F11:
+            self.parent.toggle_windowed_fullscreen()
+            return
+
         if event.type in (pygame.KEYDOWN, pygame.TEXTINPUT):
             for window in reversed(self.parent.screen.windows):
                 if window.handle_event(event):
@@ -50,6 +54,10 @@ class EventHandler:
         # Mouse movement
         elif event.type == pygame.MOUSEMOTION:
             self.handle_mouse_motion(event)
+        elif event.type == pygame.VIDEORESIZE:
+            if not self.parent.is_windowed_fullscreen:
+                self.parent.windowed_size = event.size
+                self.parent.resize_window(*event.size, flags=pygame.RESIZABLE)
 
     # ------------------------------------------------------------------
     # Mouse wheel

@@ -3,10 +3,10 @@ from pages.radar.data.aircraft_data.Aircraft import Aircraft
 
 class AircraftHandler:
     def __init__(self):
-        self.mode_a: bool = True
+        self.mode_a: bool = False
         self.mode_s: bool = True
-        self.mode_v: bool = True
-        self.trails_enabled = False
+        self.mode_v: bool = False
+        self.trails_enabled = True
         self.aircraft_list: list[Aircraft] = []
         self.navigation_points: dict[str, tuple[float, float]] = {}
 

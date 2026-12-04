@@ -49,6 +49,7 @@ class MainMenu:
             self.width,
             self.height
         )
+        self.resize(width)
 
     def populate_button_list(self):
         button_height = self.height - self.padding_top - self.padding_bottom
@@ -68,13 +69,24 @@ class MainMenu:
                 arguments
             )
 
-            if txt in ("A", "S", "V"):
-                button.selected = True
-            elif txt == "Dots":
-                button.selected = False
+            button.selected = {
+                "A": False,
+                "S": True,
+                "V": False,
+                "Dots": True,
+            }.get(txt, False)
 
             self.button_list.append(button)
             button_x_pos += button.width + self.padding_right
+
+    def resize(self, width: int):
+        self.width = width
+        self.rect.width = width
+        x = self.padding_left
+        for button in self.button_list:
+            button.pos_x = int(x)
+            button.rect.x = button.pos_x
+            x += button.width + 5
 
     def populate_button_list_display_flex(self):
         button_height = self.height - self.padding_top - self.padding_bottom
@@ -250,4 +262,3 @@ class MainMenu:
 
     def button_action_set_prl_length(self, amount: int = 0):
         self.set_prl_length_callback(amount)
-

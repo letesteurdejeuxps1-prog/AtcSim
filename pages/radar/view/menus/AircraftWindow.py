@@ -34,11 +34,21 @@ class AircraftWindow(GenericWindow):
         self.edit_text = ""
         self.edit_cursor = 0
         self.error_message = ""
+        self.navigation_point_names: set[str] = set()
         self.navigation_buttons = [
             ClickableButton(0, 0, mode, 55, 24, self.set_navigation_mode, mode)
             for mode in ("NAV", "HDG", "APP")
         ]
         self.button_list.extend(self.navigation_buttons)
+        self.fixed_vertical_speed_button = ClickableButton(
+            0,
+            0,
+            "FIX",
+            45,
+            23,
+            self.toggle_fixed_vertical_speed,
+        )
+        self.button_list.append(self.fixed_vertical_speed_button)
         self.update_rect()
 
     def update_rect(self):
@@ -48,6 +58,10 @@ class AircraftWindow(GenericWindow):
                 self.pos_x + 10 + index * 62,
                 self.pos_y + self.title_bar_height + 8,
             )
+        self.fixed_vertical_speed_button.rect.topleft = (
+            self.pos_x + self.width - 58,
+            self.get_value_rect(11).y,
+        )
 
     def select_aircraft(self, aircraft: Aircraft):
         self.finish_edit()
@@ -58,10 +72,14 @@ class AircraftWindow(GenericWindow):
         aircraft.selected = True
         for button in self.navigation_buttons:
             button.selected = button.txt == aircraft.nav_mode
+        self.fixed_vertical_speed_button.selected = aircraft.fixed_vertical_speed
         self.title = f"Aircraft - {aircraft.callsign}"
         self.editing_field = None
         self.error_message = ""
         self.open()
+
+    def set_navigation_points(self, point_names: set[str]):
+        self.navigation_point_names = {name.upper() for name in point_names}
 
     def close(self, args=None):
         self.finish_edit()
@@ -77,10 +95,13 @@ class AircraftWindow(GenericWindow):
         self.close()
 
     def get_value_rect(self, row: int) -> pygame.Rect:
+        width = self.width - 235
+        if row == 11:
+            width -= 55
         return pygame.Rect(
             self.pos_x + 220,
             self.pos_y + self.title_bar_height + 43 + row * self.row_height,
-            self.width - 235,
+            width,
             self.row_height - 4,
         )
 
@@ -114,6 +135,9 @@ class AircraftWindow(GenericWindow):
             surface.blit(label_surface, label_rect.topleft, area=label_area)
 
             value_rect = self.get_value_rect(row)
+            if row == 11:
+                self.fixed_vertical_speed_button.selected = self.aircraft.fixed_vertical_speed
+                self.draw_button(surface, font, self.fixed_vertical_speed_button)
             if editable:
                 pygame.draw.rect(surface, (65, 65, 65), value_rect)
                 pygame.draw.rect(
@@ -129,6 +153,8 @@ class AircraftWindow(GenericWindow):
                 else self.get_display_value(attribute)
             )
             value_surface = font.render(value, True, (255, 255, 255))
+            if self.editing_field == "route" and not self.is_route_valid(self.edit_text):
+                value_surface = font.render(value, True, (255, 70, 70))
             text_rect = value_surface.get_rect(midleft=(value_rect.x + 5, value_rect.centery))
             value_area = pygame.Rect(
                 0,
@@ -161,6 +187,8 @@ class AircraftWindow(GenericWindow):
         value = getattr(self.aircraft, attribute)
         if attribute in ("altitude_act", "altitude_req"):
             return format_level(value)
+        if attribute == "heading_act":
+            return str(round(value))
         return str(value)
 
     def mouse_down(self, mouse_pos: tuple[int, int]) -> bool:
@@ -176,7 +204,7 @@ class AircraftWindow(GenericWindow):
 
                 self.editing_field = attribute
                 self.edit_text = (
-                    str(getattr(self.aircraft, attribute))
+                    str(getattr(self.aircraft, attribute)).upper()
                     if attribute in ("squawk", "route")
                     else ""
                 )
@@ -195,12 +223,14 @@ class AircraftWindow(GenericWindow):
             return False
 
         if event.type == pygame.TEXTINPUT:
+            text = event.text.upper() if self.editing_field == "route" else event.text
             self.edit_text = (
                 self.edit_text[:self.edit_cursor]
-                + event.text
+                + text
                 + self.edit_text[self.edit_cursor:]
             )
-            self.edit_cursor += len(event.text)
+            self.edit_cursor += len(text)
+            self.error_message = ""
             return True
 
         if event.type != pygame.KEYDOWN:
@@ -217,12 +247,14 @@ class AircraftWindow(GenericWindow):
                     + self.edit_text[self.edit_cursor:]
                 )
                 self.edit_cursor -= 1
+            self.error_message = ""
         elif event.key == pygame.K_DELETE:
             if self.edit_cursor < len(self.edit_text):
                 self.edit_text = (
                     self.edit_text[:self.edit_cursor]
                     + self.edit_text[self.edit_cursor + 1:]
                 )
+            self.error_message = ""
         elif event.key == pygame.K_LEFT:
             self.edit_cursor = max(0, self.edit_cursor - 1)
         elif event.key == pygame.K_RIGHT:
@@ -244,7 +276,11 @@ class AircraftWindow(GenericWindow):
         field = next(field for field in self.fields if field[1] == self.editing_field)
         label, attribute, value_type, _ = field
         try:
-            if attribute == "altitude_req":
+            if attribute == "route":
+                value = self.edit_text.strip().upper()
+                if not self.is_route_valid(value):
+                    raise ValueError
+            elif attribute == "altitude_req":
                 value = parse_level_input(self.edit_text)
             else:
                 value = value_type(self.edit_text.strip())
@@ -253,7 +289,11 @@ class AircraftWindow(GenericWindow):
             if attribute in ("ias_req", "rate_of_turn_req", "altitude_req") and value < 0:
                 raise ValueError
         except ValueError:
-            self.error_message = f"Enter a valid {label.lower()} value"
+            self.error_message = (
+                "Unknown route point"
+                if attribute == "route"
+                else f"Enter a valid {label.lower()} value"
+            )
             return
 
         setattr(self.aircraft, attribute, value)
@@ -267,6 +307,13 @@ class AircraftWindow(GenericWindow):
         for button in self.navigation_buttons:
             button.selected = button.txt == mode
 
+    def toggle_fixed_vertical_speed(self, args=None):
+        if self.aircraft is None:
+            return
+
+        self.aircraft.fixed_vertical_speed = not self.aircraft.fixed_vertical_speed
+        self.fixed_vertical_speed_button.selected = self.aircraft.fixed_vertical_speed
+
     def get_route_cursor(self, mouse_x: int) -> int:
         value_rect = self.get_value_rect(14)
         relative_x = mouse_x - value_rect.x - 5
@@ -277,6 +324,12 @@ class AircraftWindow(GenericWindow):
             if relative_x < (current_width + next_width) / 2:
                 return index
         return len(self.edit_text)
+
+    def is_route_valid(self, route: str) -> bool:
+        return all(
+            waypoint.upper() in self.navigation_point_names
+            for waypoint in route.split()
+        )
 
     def finish_edit(self):
         self.editing_field = None
