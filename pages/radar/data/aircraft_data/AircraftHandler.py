@@ -6,6 +6,7 @@ class AircraftHandler:
         self.mode_a: bool = True
         self.mode_s: bool = True
         self.mode_v: bool = True
+        self.trails_enabled = False
         self.aircraft_list: list[Aircraft] = []
 
     def update(self, radar_elapsed_time):

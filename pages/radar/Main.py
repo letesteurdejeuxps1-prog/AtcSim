@@ -10,6 +10,7 @@ from pages.radar.helpers.Test import Test
 from pages.radar.view.Camera import Camera
 from pages.radar.view.Screen import Screen
 from pages.radar.view.menus.AircraftWindow import AircraftWindow
+from pages.radar.view.menus.MeteoWindow import MeteoWindow
 from pages.radar.view.menus.MainMenu import MainMenu
 
 
@@ -48,14 +49,21 @@ class Main:
         self.airspace = Airspace()
         self.aircraft_handler = AircraftHandler()
         self.camera = Camera()
+        self.aircraft_window = AircraftWindow(20, 70, 460, 500)
+        self.meteo_window = MeteoWindow(500, 70)
         # TODO Remove next line after debug
         self.testing_object = Test()
         self.main_menu = MainMenu(
             self.variables.display_width,
             self.aircraft_handler.set_prl_length,
-            self.aircraft_handler.mode_to_switch
+            self.aircraft_handler.mode_to_switch,
+            self.toggle_trails,
+            self.open_aircraft_window,
+            self.open_meteo_window,
         )
         self.screen = Screen(self.main_surface, self.root_directory, self.camera, self.variables, self.main_menu)
+        self.screen.add_window(self.aircraft_window)
+        self.screen.add_window(self.meteo_window)
 
         # Init function
         self.init()
@@ -64,8 +72,15 @@ class Main:
         # TODO: REMOVE FUNCTION AFTER DEBUG
         acfts = self.testing_object.load_acft(self.root_directory, self.airspace.origin_lon, self.airspace.origin_lat)
         self.aircraft_handler.testing_populate_list(acfts)
-        self.aircraft_window = AircraftWindow(20, 70, 460, 500)
-        self.screen.add_window(self.aircraft_window)
+
+    def toggle_trails(self):
+        self.aircraft_handler.trails_enabled = not self.aircraft_handler.trails_enabled
+
+    def open_aircraft_window(self, args=None):
+        self.aircraft_window.open()
+
+    def open_meteo_window(self, args=None):
+        self.meteo_window.open()
 
     def init(self):
         pygame.display.set_caption(self.variables.game_caption)

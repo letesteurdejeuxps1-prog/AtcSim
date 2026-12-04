@@ -8,6 +8,7 @@ class Aircraft:
     body_width = 10
     body_height = 10
     history_dots_radius = 2
+    max_history_dots = 10
 
     # LNAV modes
     NAV_HEADING: int = 0
@@ -50,6 +51,7 @@ class Aircraft:
 
         self.route = ""
         self.selected = False
+        self.history_positions: list[tuple[float, float]] = []
 
         # Draw values
         self.prl_length_in_sec = 60
@@ -63,8 +65,13 @@ class Aircraft:
         elapsed_time = elapsed_time_ms / 1000
         self.update_speed()
         self.update_level()
-        self.update_heading()
+        self.update_heading(elapsed_time)
+        if not self.history_positions:
+            self.history_positions.append((self.pos_x, self.pos_y))
         self.move(elapsed_time)
+        self.history_positions.append((self.pos_x, self.pos_y))
+        if len(self.history_positions) > self.max_history_dots:
+            del self.history_positions[:-self.max_history_dots]
         self.prl_end_x, self.prl_end_y = self.update_prl_data()
 
     def update_speed(self):
@@ -74,8 +81,18 @@ class Aircraft:
     def update_level(self):
         pass
 
-    def update_heading(self):
-        pass
+    def update_heading(self, elapsed_time: int | float):
+        self.rate_of_turn_act = max(0, self.rate_of_turn_req)
+        current_heading = self.heading_act % 360
+        heading_difference = (self.heading_req - current_heading + 180) % 360 - 180
+        max_turn = self.rate_of_turn_act * elapsed_time
+
+        if abs(heading_difference) <= max_turn:
+            self.heading_act = self.heading_req % 360
+        elif heading_difference > 0:
+            self.heading_act = (current_heading + max_turn) % 360
+        else:
+            self.heading_act = (current_heading - max_turn) % 360
 
     def move(self, elapsed_time: int | float):
         next_x, next_y = self.next_pos(elapsed_time)

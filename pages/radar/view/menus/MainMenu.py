@@ -7,9 +7,20 @@ from pages.radar.view.menus.GenericButton import GenericButton
 class MainMenu:
     max_height = 150
 
-    def __init__(self, width: int, set_prl_length_callback, set_label_mode_callback):
+    def __init__(
+            self,
+            width: int,
+            set_prl_length_callback,
+            set_label_mode_callback,
+            toggle_trails_callback,
+            open_aircraft_callback,
+            open_meteo_callback
+    ):
         self.set_prl_length_callback = set_prl_length_callback
         self.set_label_mode_callback = set_label_mode_callback
+        self.toggle_trails_callback = toggle_trails_callback
+        self.open_aircraft_callback = open_aircraft_callback
+        self.open_meteo_callback = open_meteo_callback
         # Positions
         self.pos_x = 0
         self.pos_y = 0
@@ -59,6 +70,8 @@ class MainMenu:
 
             if txt in ("A", "S", "V"):
                 button.selected = True
+            elif txt == "Dots":
+                button.selected = False
 
             self.button_list.append(button)
             button_x_pos += button.width + self.padding_right
@@ -159,6 +172,20 @@ class MainMenu:
                 None
             ),
             (
+                "Aircraft",
+                GenericButton,
+                100,
+                self.open_aircraft_callback,
+                None
+            ),
+            (
+                "Meteo",
+                GenericButton,
+                80,
+                self.open_meteo_callback,
+                None
+            ),
+            (
                 "0",
                 GenericButton,
                 50,
@@ -219,9 +246,8 @@ class MainMenu:
         self.set_label_mode_callback('V')
 
     def button_action_toggle_trails_line(self, args=None):
-        pass
+        self.toggle_trails_callback()
 
     def button_action_set_prl_length(self, amount: int = 0):
         self.set_prl_length_callback(amount)
-
 

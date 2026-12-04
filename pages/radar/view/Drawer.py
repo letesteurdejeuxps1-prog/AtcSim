@@ -5,6 +5,7 @@ import pygame
 from pages.radar.data.aircraft_data.Aircraft import Aircraft
 from pages.radar.data.airspace_data.Point import Point
 from pages.radar.helpers.conversion_helper import world_to_screen_x, world_to_screen_y
+from pages.radar.helpers.level_helper import TRANSITION_LEVEL_FL
 from pages.radar.view.Camera import Camera
 from pages.radar.view.menus.GenericButton import GenericButton
 from pages.radar.view.menus.MainMenu import MainMenu
@@ -121,7 +122,15 @@ class Drawer:
             (155, 155, 155)
         )
 
-    def draw_acft(self, acft: Aircraft):
+    def draw_acft(self, acft: Aircraft, show_history: bool = True):
+        if show_history:
+            for history_x, history_y in acft.history_positions:
+                self.draw_filled_circle_radar(
+                    history_x,
+                    history_y,
+                    acft.history_dots_radius,
+                    acft.color_history_dots,
+                )
 
         # Acft body
         self.draw_rect_centered_radar(
@@ -142,6 +151,17 @@ class Drawer:
         )
 
         self.draw_aircraft_label(acft)
+
+    def draw_filled_circle_radar(
+            self,
+            pos_x: int | float,
+            pos_y: int | float,
+            radius: int,
+            color: tuple[int, int, int]
+    ):
+        screen_x = int(world_to_screen_x(pos_x, self.camera.cam_offset_x, self.camera.zoom))
+        screen_y = int(world_to_screen_y(pos_y, self.camera.cam_offset_y, self.camera.zoom))
+        pygame.draw.circle(self.surface, color, (screen_x, screen_y), radius)
 
     def draw_aircraft_label(self, acft: Aircraft):
 
@@ -267,6 +287,16 @@ class Drawer:
         # Draw buttons
         for button in main_menu.button_list:
             self.draw_menu_button(button)
+
+        transition_rect = pygame.Rect(main_menu.width - 125, 10, 110, 30)
+        pygame.draw.rect(self.surface, (70, 70, 70), transition_rect)
+        pygame.draw.rect(self.surface, (255, 255, 255), transition_rect, 2)
+        transition_text = self.font.render(
+            f"TL FL{TRANSITION_LEVEL_FL:03d}",
+            True,
+            (255, 255, 255),
+        )
+        self.surface.blit(transition_text, transition_text.get_rect(center=transition_rect.center))
 
     def draw_menu_button(self, button: GenericButton):
         # Draw BG

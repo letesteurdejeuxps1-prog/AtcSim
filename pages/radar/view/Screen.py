@@ -51,7 +51,7 @@ class Screen:
         mode_to_display_in_label = acft_handler.get_label_info()
         for acft in acft_handler.aircraft_list:
             acft.label.set_modes_to_display_in_label(mode_to_display_in_label)
-            self.drawer.draw_acft(acft)
+            self.drawer.draw_acft(acft, acft_handler.trails_enabled)
 
     def draw_qdm(self):
         pass

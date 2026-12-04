@@ -6,6 +6,7 @@ from pages.radar.helpers.conversion_helper import (
     world_to_screen_x,
     world_to_screen_y
 )
+from pages.radar.helpers.level_helper import format_level
 
 
 class Label:
@@ -116,7 +117,7 @@ class Label:
                 ("act_vertical_speed", ''),
             ]
 
-        self.lines = [
+        lines = [
             [
                 ssr_code,
                 ("msg_special", self.msg_special),
@@ -127,9 +128,9 @@ class Label:
                 ("next_sector", self.next_sector),
             ],
             [
-                ("act_level", str(aircraft.altitude_act)),
+                ("act_level", format_level(aircraft.altitude_act)),
                 ("vertical_state", self.climb_descend_maintain),
-                ("req_level", str(aircraft.altitude_req)),
+                ("req_level", format_level(aircraft.altitude_req)),
                 ("next_point", self.next_point),
             ],
             [
@@ -139,6 +140,15 @@ class Label:
                 ("copx", self.copx),
             ],
             velocity_data
+        ]
+        self.lines = [
+            visible_fields
+            for line in lines
+            if (visible_fields := [
+                (field_name, field_value)
+                for field_name, field_value in line
+                if field_value != ""
+            ])
         ]
 
     # ==================================================================

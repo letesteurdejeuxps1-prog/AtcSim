@@ -1,13 +1,14 @@
 import pygame
 
 from pages.radar.data.aircraft_data.Aircraft import Aircraft
+from pages.radar.helpers.level_helper import format_level
 from pages.radar.view.menus.GenericWindow import GenericWindow
 
 
 class AircraftWindow(GenericWindow):
     row_height = 27
     fields = (
-        ("Callsign", "callsign", str, True),
+        ("Callsign", "callsign", str, False),
         ("Type", "type", str, False),
         ("Squawk", "squawk", str, True),
         ("Heading", "heading_act", int, False),
@@ -71,6 +72,8 @@ class AircraftWindow(GenericWindow):
 
         super().draw(surface, font)
         if self.aircraft is None:
+            prompt = font.render("Select an aircraft on the radar.", True, (200, 200, 200))
+            surface.blit(prompt, (self.pos_x + 14, self.pos_y + self.title_bar_height + 18))
             return
 
         for row, (label, attribute, _, editable) in enumerate(self.fields):
@@ -98,7 +101,7 @@ class AircraftWindow(GenericWindow):
             value = (
                 self.edit_text
                 if self.editing_field == attribute
-                else str(getattr(self.aircraft, attribute))
+                else self.get_display_value(attribute)
             )
             value_surface = font.render(value, True, (255, 255, 255))
             text_rect = value_surface.get_rect(midleft=(value_rect.x + 5, value_rect.centery))
@@ -119,6 +122,12 @@ class AircraftWindow(GenericWindow):
 
         hint_surface = font.render("Click a value to edit; Enter applies; Esc cancels", True, (170, 170, 170))
         surface.blit(hint_surface, (self.pos_x + 10, self.pos_y + self.height - 20))
+
+    def get_display_value(self, attribute: str) -> str:
+        value = getattr(self.aircraft, attribute)
+        if attribute in ("altitude_act", "altitude_req"):
+            return format_level(value)
+        return str(value)
 
     def mouse_down(self, mouse_pos: tuple[int, int]) -> bool:
         handled = super().mouse_down(mouse_pos)
@@ -177,8 +186,6 @@ class AircraftWindow(GenericWindow):
             return
 
         setattr(self.aircraft, attribute, value)
-        if attribute == "callsign":
-            self.title = f"Aircraft - {value}"
         self.finish_edit()
 
     def finish_edit(self):
