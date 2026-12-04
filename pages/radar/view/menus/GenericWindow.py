@@ -101,7 +101,7 @@ class GenericWindow:
     def open(self):
         self.visible = True
 
-    def close(self):
+    def close(self, args=None):
         self.visible = False
         self.dragging = False
 

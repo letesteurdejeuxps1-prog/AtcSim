@@ -22,8 +22,7 @@ class Main:
 
         # Set up internal vars
         self.is_running = True
-        self.root_directory = working_dir
-        self.path_root = str(pathlib.Path().resolve())
+        self.path_root = str(pathlib.Path(working_dir).resolve())
         # General variables
         self.path_airspace_file: str = 'ESSH.json'
         self.path_airspace_folder: str = 'airspaces'

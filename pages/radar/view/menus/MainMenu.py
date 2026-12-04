@@ -57,6 +57,9 @@ class MainMenu:
                 arguments
             )
 
+            if txt in ("A", "S", "V"):
+                button.selected = True
+
             self.button_list.append(button)
             button_x_pos += button.width + self.padding_right
 
@@ -220,6 +223,5 @@ class MainMenu:
 
     def button_action_set_prl_length(self, amount: int = 0):
         self.set_prl_length_callback(amount)
-
 
 
