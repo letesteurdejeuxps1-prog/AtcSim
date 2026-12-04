@@ -10,6 +10,7 @@ from pages.radar.helpers.Test import Test
 from pages.radar.view.Camera import Camera
 from pages.radar.view.Screen import Screen
 from pages.radar.view.menus.AircraftWindow import AircraftWindow
+from pages.radar.view.menus.CommandWindow import CommandWindow
 from pages.radar.view.menus.MeteoWindow import MeteoWindow
 from pages.radar.view.menus.MainMenu import MainMenu
 
@@ -57,6 +58,14 @@ class Main:
         self.camera = Camera()
         self.aircraft_window = AircraftWindow(20, 70, 460, 500)
         self.meteo_window = MeteoWindow(500, 70)
+        self.command_window = CommandWindow(
+            500,
+            240,
+            500,
+            190,
+            lambda: self.aircraft_window.aircraft,
+            set(),
+        )
         # TODO Remove next line after debug
         self.testing_object = Test()
         self.main_menu = MainMenu(
@@ -66,10 +75,18 @@ class Main:
             self.toggle_trails,
             self.open_aircraft_window,
             self.open_meteo_window,
+            self.open_command_window,
+        )
+        self.aircraft_window.visibility_changed_callback = (
+            lambda visible: self.main_menu.set_window_button_selected("Aircraft", visible)
+        )
+        self.command_window.visibility_changed_callback = (
+            lambda visible: self.main_menu.set_window_button_selected("CMD", visible)
         )
         self.screen = Screen(self.main_surface, self.root_directory, self.camera, self.variables, self.main_menu)
         self.screen.add_window(self.aircraft_window)
         self.screen.add_window(self.meteo_window)
+        self.screen.add_window(self.command_window)
 
         # Init function
         self.init()
@@ -82,11 +99,20 @@ class Main:
     def toggle_trails(self):
         self.aircraft_handler.trails_enabled = not self.aircraft_handler.trails_enabled
 
-    def open_aircraft_window(self, args=None):
-        self.aircraft_window.open()
+    def open_aircraft_window(self, visible: bool = True):
+        if visible:
+            self.aircraft_window.open()
+        else:
+            self.aircraft_window.close()
 
     def open_meteo_window(self, args=None):
         self.meteo_window.open()
+
+    def open_command_window(self, visible: bool = True):
+        if visible:
+            self.command_window.open()
+        else:
+            self.command_window.close()
 
     def init(self):
         pygame.display.set_caption(self.variables.game_caption)
@@ -106,6 +132,7 @@ class Main:
                 navigation_points[point.abbreviation.upper()] = (point.pos_x, point.pos_y)
         self.aircraft_handler.set_navigation_points(navigation_points)
         self.aircraft_window.set_navigation_points(set(navigation_points))
+        self.command_window.set_navigation_points(set(navigation_points))
 
     def resize_window(self, width: int, height: int, flags: int = pygame.RESIZABLE):
         if flags != pygame.NOFRAME:

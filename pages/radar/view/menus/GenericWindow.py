@@ -42,6 +42,7 @@ class GenericWindow:
         # --------------------------------------------------------------
 
         self.visible = True
+        self.visibility_changed_callback = None
 
         self.dragging = False
         self.drag_offset_x = 0
@@ -100,10 +101,14 @@ class GenericWindow:
 
     def open(self):
         self.visible = True
+        if self.visibility_changed_callback is not None:
+            self.visibility_changed_callback(True)
 
     def close(self, args=None):
         self.visible = False
         self.dragging = False
+        if self.visibility_changed_callback is not None:
+            self.visibility_changed_callback(False)
 
     # ==================================================================
     # Drawing

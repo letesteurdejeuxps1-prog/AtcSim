@@ -126,6 +126,7 @@ class EventHandler:
                         aircraft
                 ):
                     self.parent.aircraft_window.select_aircraft(aircraft)
+                    self.parent.command_window.prepare_for_aircraft_selection()
                     self.dragging_label = aircraft.label
                     self.dragging_aircraft = aircraft
                     return
@@ -156,6 +157,7 @@ class EventHandler:
 
                     if aircraft_rect.collidepoint(mouse_pos):
                         self.parent.aircraft_window.select_aircraft(aircraft)
+                        self.parent.command_window.prepare_for_aircraft_selection()
                         return
 
                 self.parent.aircraft_window.clear_selection()

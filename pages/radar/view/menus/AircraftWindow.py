@@ -21,8 +21,8 @@ class AircraftWindow(GenericWindow):
         ("Ground speed", "gs", int, False),
         ("Vertical speed", "rate_of_climb_act", int, False),
         ("Requested vertical speed", "rate_of_climb_req", int, True),
-        ("Turn rate", "rate_of_turn_act", int, False),
-        ("Requested turn rate", "rate_of_turn_req", int, True),
+        ("Turn rate (°/min)", "rate_of_turn_act", int, False),
+        ("Requested turn rate (°/min)", "rate_of_turn_req", int, True),
         ("Route", "route", str, True),
     )
 
@@ -76,7 +76,6 @@ class AircraftWindow(GenericWindow):
         self.title = f"Aircraft - {aircraft.callsign}"
         self.editing_field = None
         self.error_message = ""
-        self.open()
 
     def set_navigation_points(self, point_names: set[str]):
         self.navigation_point_names = {name.upper() for name in point_names}
@@ -120,6 +119,7 @@ class AircraftWindow(GenericWindow):
             (self.pos_x + 200, self.pos_y + self.title_bar_height + 11),
         )
         for button in self.navigation_buttons:
+            button.selected = button.txt == self.aircraft.nav_mode
             self.draw_button(surface, font, button)
 
         for row, (label, attribute, _, editable) in enumerate(self.fields):
@@ -189,6 +189,8 @@ class AircraftWindow(GenericWindow):
             return format_level(value)
         if attribute == "heading_act":
             return str(round(value))
+        if attribute in ("rate_of_turn_act", "rate_of_turn_req"):
+            return str(round(value * 60))
         return str(value)
 
     def mouse_down(self, mouse_pos: tuple[int, int]) -> bool:
@@ -282,6 +284,8 @@ class AircraftWindow(GenericWindow):
                     raise ValueError
             elif attribute == "altitude_req":
                 value = parse_level_input(self.edit_text)
+            elif attribute == "rate_of_turn_req":
+                value = value_type(self.edit_text.strip()) / 60
             else:
                 value = value_type(self.edit_text.strip())
             if attribute == "heading_req" and not 0 <= value <= 360:
@@ -297,6 +301,8 @@ class AircraftWindow(GenericWindow):
             return
 
         setattr(self.aircraft, attribute, value)
+        if attribute == "heading_req":
+            self.aircraft.requested_turn_direction = "shortest_right_tie"
         self.finish_edit()
 
     def set_navigation_mode(self, mode: str):

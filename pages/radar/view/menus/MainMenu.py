@@ -14,13 +14,16 @@ class MainMenu:
             set_label_mode_callback,
             toggle_trails_callback,
             open_aircraft_callback,
-            open_meteo_callback
+            open_meteo_callback,
+            open_command_callback
     ):
         self.set_prl_length_callback = set_prl_length_callback
         self.set_label_mode_callback = set_label_mode_callback
         self.toggle_trails_callback = toggle_trails_callback
         self.open_aircraft_callback = open_aircraft_callback
         self.open_meteo_callback = open_meteo_callback
+        self.open_command_callback = open_command_callback
+        self.window_buttons = {}
         # Positions
         self.pos_x = 0
         self.pos_y = 0
@@ -77,16 +80,18 @@ class MainMenu:
             }.get(txt, False)
 
             self.button_list.append(button)
+            if txt in ("Aircraft", "CMD"):
+                self.window_buttons[txt] = button
             button_x_pos += button.width + self.padding_right
 
     def resize(self, width: int):
         self.width = width
         self.rect.width = width
-        x = self.padding_left
+        x = 15
         for button in self.button_list:
             button.pos_x = int(x)
             button.rect.x = button.pos_x
-            x += button.width + 5
+            x += button.width + 1
 
     def populate_button_list_display_flex(self):
         button_height = self.height - self.padding_top - self.padding_bottom
@@ -185,10 +190,10 @@ class MainMenu:
             ),
             (
                 "Aircraft",
-                GenericButton,
+                ClickableButton,
                 100,
-                self.open_aircraft_callback,
-                None
+                self.button_action_toggle_window,
+                "Aircraft"
             ),
             (
                 "Meteo",
@@ -196,6 +201,13 @@ class MainMenu:
                 80,
                 self.open_meteo_callback,
                 None
+            ),
+            (
+                "CMD",
+                ClickableButton,
+                55,
+                self.button_action_toggle_window,
+                "CMD"
             ),
             (
                 "0",
@@ -259,6 +271,18 @@ class MainMenu:
 
     def button_action_toggle_trails_line(self, args=None):
         self.toggle_trails_callback()
+
+    def button_action_toggle_window(self, window_name: str):
+        button = self.window_buttons[window_name]
+        callback = (
+            self.open_aircraft_callback
+            if window_name == "Aircraft"
+            else self.open_command_callback
+        )
+        callback(button.selected)
+
+    def set_window_button_selected(self, window_name: str, selected: bool):
+        self.window_buttons[window_name].selected = selected
 
     def button_action_set_prl_length(self, amount: int = 0):
         self.set_prl_length_callback(amount)

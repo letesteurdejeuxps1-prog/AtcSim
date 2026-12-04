@@ -8,6 +8,8 @@ changed from the aircraft window.
 The **Dots** button toggles aircraft radar-history trails. Aircraft levels are
 shown in feet and as flight levels at or above the fixed transition level
 (FL055). **Aircraft** and **Meteo** open their respective information windows.
+The **Aircraft** and **CMD** menu buttons toggle their windows; selecting an
+aircraft updates the Aircraft window only if it is already open.
 
 In the aircraft window, enter requested altitudes as hundreds of feet (for
 example, `25` means 2,500 ft and `110` means FL110). NAV follows the listed
@@ -20,3 +22,13 @@ windowed-fullscreen mode and restore the previous window size.
 The **FIX** button beside requested vertical speed enables that requested rate;
 when off, aircraft use the default climb/descent rate and the requested rate is
 omitted from the radar label.
+
+Open the **CMD** window to issue chained commands to the selected aircraft:
+`→060`, `←120`, `↓200`, `↓20`, `↑240`, `*330`, `*ANDIE`, `/250`, and
+`→060,6` / `↓80,20`. Separate commands with spaces. Click the input line to
+place the cursor; Enter executes the command string. The numpad 8/2/4/6 keys
+insert up/down/left/right arrows. Heading commands select HDG, while direct-to
+point commands select NAV. Pressing Enter ends input focus. Turn-rate values in
+the aircraft window are shown in degrees per minute; command turn rates use the
+same unit. Selecting an aircraft while CMD is open clears and focuses the
+command input for the next instruction.

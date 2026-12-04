@@ -30,6 +30,7 @@ class Aircraft:
         # Changeable values
         self.heading_req = 0
         self.heading_act = 0
+        self.requested_turn_direction = "shortest_right_tie"
         self.squawk = ""
 
         self.altitude_req = 0
@@ -129,6 +130,12 @@ class Aircraft:
 
         current_heading = self.heading_act % 360
         heading_difference = (desired_heading - current_heading + 180) % 360 - 180
+        if self.requested_turn_direction == "right":
+            heading_difference = (desired_heading - current_heading) % 360
+        elif self.requested_turn_direction == "left":
+            heading_difference = -((current_heading - desired_heading) % 360)
+        elif heading_difference == -180:
+            heading_difference = 180
         max_turn = self.rate_of_turn_act * elapsed_time
 
         if abs(heading_difference) <= max_turn:
