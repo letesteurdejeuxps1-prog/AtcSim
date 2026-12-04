@@ -74,13 +74,14 @@ class Aircraft:
         self.update_speed()
         self.update_level(elapsed_time)
         self.update_heading(elapsed_time)
-        if not self.history_positions:
-            self.history_positions.append((self.pos_x, self.pos_y))
         self.move(elapsed_time)
+        self.add_history_position()
+        self.prl_end_x, self.prl_end_y = self.update_prl_data()
+
+    def add_history_position(self):
         self.history_positions.append((self.pos_x, self.pos_y))
         if len(self.history_positions) > self.max_history_dots:
             del self.history_positions[:-self.max_history_dots]
-        self.prl_end_x, self.prl_end_y = self.update_prl_data()
 
     def update_speed(self):
         # TODO Calc GS
