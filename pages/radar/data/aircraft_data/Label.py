@@ -206,10 +206,10 @@ class Label:
             current_y += self.line_height
 
         self.rect = pygame.Rect(
-            screen_x,
-            screen_y,
-            max_right - screen_x,
-            len(self.lines) * self.line_height
+            screen_x - self.field_padding_x,
+            screen_y - self.field_padding_y,
+            max_right - screen_x + self.field_padding_x * 2,
+            len(self.lines) * self.line_height + self.field_padding_y * 2
         )
 
     # ==================================================================

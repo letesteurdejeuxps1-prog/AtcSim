@@ -153,6 +153,12 @@ class Drawer:
             self.font
         )
 
+        label_background = pygame.Surface(label.rect.size, pygame.SRCALPHA)
+        label_background.fill((90, 90, 90, 170))
+        self.surface.blit(label_background, label.rect.topleft)
+        if acft.selected:
+            pygame.draw.rect(self.surface, (255, 220, 100), label.rect, 2)
+
         # --------------------------------------------------------------
         # Aircraft position
         # --------------------------------------------------------------

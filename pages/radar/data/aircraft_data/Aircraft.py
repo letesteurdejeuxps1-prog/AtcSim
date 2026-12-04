@@ -49,6 +49,7 @@ class Aircraft:
         self.color_prl = (255, 255, 255)
 
         self.route = ""
+        self.selected = False
 
         # Draw values
         self.prl_length_in_sec = 60

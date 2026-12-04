@@ -2,6 +2,8 @@ from typing import TYPE_CHECKING
 
 import pygame
 
+from pages.radar.helpers.conversion_helper import world_to_screen_x, world_to_screen_y
+
 if TYPE_CHECKING:
     from pages.radar.Main import Main
 
@@ -17,6 +19,11 @@ class EventHandler:
         self.dragging_window = None
 
     def handle_event(self, event: pygame.event.Event):
+
+        if event.type in (pygame.KEYDOWN, pygame.TEXTINPUT):
+            for window in reversed(self.parent.screen.windows):
+                if window.handle_event(event):
+                    return
 
         # Quit
         if (
@@ -110,9 +117,40 @@ class EventHandler:
                         self.parent.camera,
                         aircraft
                 ):
+                    self.parent.aircraft_window.select_aircraft(aircraft)
                     self.dragging_label = aircraft.label
                     self.dragging_aircraft = aircraft
                     return
+
+            # ----------------------------------------------------------
+            # 3. AIRCRAFT
+            # ----------------------------------------------------------
+
+            if not self.parent.screen.main_menu.rect.collidepoint(mouse_pos):
+                for aircraft in reversed(self.parent.aircraft_handler.aircraft_list):
+                    aircraft_x = world_to_screen_x(
+                        aircraft.pos_x,
+                        self.parent.camera.cam_offset_x,
+                        self.parent.camera.zoom,
+                    )
+                    aircraft_y = world_to_screen_y(
+                        aircraft.pos_y,
+                        self.parent.camera.cam_offset_y,
+                        self.parent.camera.zoom,
+                    )
+                    aircraft_rect = pygame.Rect(
+                        0,
+                        0,
+                        aircraft.body_width,
+                        aircraft.body_height,
+                    )
+                    aircraft_rect.center = (aircraft_x, aircraft_y)
+
+                    if aircraft_rect.collidepoint(mouse_pos):
+                        self.parent.aircraft_window.select_aircraft(aircraft)
+                        return
+
+                self.parent.aircraft_window.clear_selection()
 
             # ----------------------------------------------------------
             # 3. MAIN MENU

@@ -309,5 +309,8 @@ class GenericWindow:
 
         self.dragging = False
 
+    def handle_event(self, event: pygame.event.Event) -> bool:
+        return False
+
     def add_content(self, content):
         self.content.append(content)
