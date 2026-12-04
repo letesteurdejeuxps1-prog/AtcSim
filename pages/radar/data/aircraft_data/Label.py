@@ -6,7 +6,7 @@ from pages.radar.helpers.conversion_helper import (
     world_to_screen_x,
     world_to_screen_y
 )
-from pages.radar.helpers.level_helper import format_level
+from pages.radar.helpers.level_helper import format_label_level
 
 
 class Label:
@@ -104,6 +104,16 @@ class Label:
         else:
             callsign = ("callsign", '')
 
+        squawk_status = {
+            "7500": "HI",
+            "7600": "CF",
+            "7601": "CF",
+            "7700": "EM",
+            "1000": "VFR",
+            "2000": "VFR",
+            "7000": "VFR",
+        }.get(str(aircraft.squawk), "")
+
         if self.should_display_mode_v:
             velocity_data = [
                 ("gs", str(aircraft.gs)),
@@ -125,13 +135,13 @@ class Label:
             ],
             [
                 callsign,
+                ("squawk_status", squawk_status if self.should_display_mode_s else ""),
                 ("next_sector", self.next_sector),
             ],
             [
-                ("act_level", format_level(aircraft.altitude_act)),
-                ("vertical_state", self.climb_descend_maintain),
-                ("req_level", format_level(aircraft.altitude_req)),
-                ("next_point", self.next_point),
+                ("act_level", format_label_level(aircraft.altitude_act)),
+                ("req_level", format_label_level(aircraft.altitude_req)),
+                ("nav_mode", aircraft.nav_mode),
             ],
             [
                 ("pfl", self.pfl),

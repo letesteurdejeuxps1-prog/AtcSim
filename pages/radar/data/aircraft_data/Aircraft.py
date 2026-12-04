@@ -1,3 +1,5 @@
+import math
+
 from pages.radar.data.aircraft_data.Label import Label
 from pages.radar.helpers.math_helper import get_cos_angle, get_rad_angle, get_sin_angle
 
@@ -50,6 +52,11 @@ class Aircraft:
         self.color_prl = (255, 255, 255)
 
         self.route = ""
+        self.nav_mode = "HDG"
+        self.nav_waypoints: list[tuple[float, float]] = []
+        self.nav_waypoint_names: list[str] = []
+        self.nav_route_signature = ""
+        self.nav_route_index = 0
         self.selected = False
         self.history_positions: list[tuple[float, float]] = []
 
@@ -64,7 +71,7 @@ class Aircraft:
     def update_acft(self, elapsed_time_ms: int):
         elapsed_time = elapsed_time_ms / 1000
         self.update_speed()
-        self.update_level()
+        self.update_level(elapsed_time)
         self.update_heading(elapsed_time)
         if not self.history_positions:
             self.history_positions.append((self.pos_x, self.pos_y))
@@ -78,21 +85,76 @@ class Aircraft:
         # TODO Calc GS
         self.gs = self.ias_act
 
-    def update_level(self):
-        pass
+    def update_level(self, elapsed_time: int | float):
+        altitude_difference = self.altitude_req - self.altitude_act
+        if altitude_difference == 0:
+            self.rate_of_climb_act = 0
+            return
+
+        climb_direction = 1 if altitude_difference > 0 else -1
+        climb_rate = abs(self.rate_of_climb_req) or 1500
+        self.rate_of_climb_act = climb_direction * climb_rate
+        altitude_change = climb_rate * elapsed_time / 60
+
+        if abs(altitude_difference) <= altitude_change:
+            self.altitude_act = self.altitude_req
+            self.rate_of_climb_act = 0
+        else:
+            self.altitude_act += round(climb_direction * altitude_change)
 
     def update_heading(self, elapsed_time: int | float):
         self.rate_of_turn_act = max(0, self.rate_of_turn_req)
+        desired_heading = self.heading_act if self.nav_mode == "NAV" else self.heading_req
+        if self.nav_mode == "NAV" and self.nav_waypoints:
+            target_x, target_y = self.nav_waypoints[0]
+            distance_to_waypoint = math.hypot(
+                target_x - self.pos_x,
+                target_y - self.pos_y,
+            )
+            if distance_to_waypoint <= max(0.5, self.get_gs_speed_per_sec() * elapsed_time):
+                self.consume_current_waypoint()
+
+        if self.nav_mode == "NAV" and self.nav_waypoints:
+            target_x, target_y = self.nav_waypoints[self.nav_route_index]
+            delta_x = target_x - self.pos_x
+            delta_y = target_y - self.pos_y
+            if delta_x != 0 or delta_y != 0:
+                desired_heading = math.degrees(math.atan2(delta_x, delta_y)) % 360
+
         current_heading = self.heading_act % 360
-        heading_difference = (self.heading_req - current_heading + 180) % 360 - 180
+        heading_difference = (desired_heading - current_heading + 180) % 360 - 180
         max_turn = self.rate_of_turn_act * elapsed_time
 
         if abs(heading_difference) <= max_turn:
-            self.heading_act = self.heading_req % 360
+            self.heading_act = desired_heading % 360
         elif heading_difference > 0:
             self.heading_act = (current_heading + max_turn) % 360
         else:
             self.heading_act = (current_heading - max_turn) % 360
+
+    def configure_route(self, points: dict[str, tuple[float, float]]):
+        if self.route == self.nav_route_signature:
+            return
+
+        self.nav_route_signature = self.route
+        self.nav_route_index = 0
+        self.nav_waypoint_names = []
+        self.nav_waypoints = []
+        for waypoint in self.route.split():
+            name = waypoint.upper()
+            if name in points:
+                self.nav_waypoint_names.append(waypoint)
+                self.nav_waypoints.append(points[name])
+
+    def consume_current_waypoint(self):
+        if not self.nav_waypoint_names:
+            return
+
+        self.nav_waypoint_names.pop(0)
+        self.nav_waypoints.pop(0)
+        self.route = " ".join(self.nav_waypoint_names)
+        self.nav_route_signature = self.route
+        self.nav_route_index = 0
 
     def move(self, elapsed_time: int | float):
         next_x, next_y = self.next_pos(elapsed_time)

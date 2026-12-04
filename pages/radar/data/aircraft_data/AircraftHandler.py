@@ -8,13 +8,21 @@ class AircraftHandler:
         self.mode_v: bool = True
         self.trails_enabled = False
         self.aircraft_list: list[Aircraft] = []
+        self.navigation_points: dict[str, tuple[float, float]] = {}
 
     def update(self, radar_elapsed_time):
         if radar_elapsed_time is None:
             return
 
         for aircraft in self.aircraft_list:
+            aircraft.configure_route(self.navigation_points)
             aircraft.update_acft(radar_elapsed_time)
+
+    def set_navigation_points(self, points: dict[str, tuple[float, float]]):
+        self.navigation_points = points
+        for aircraft in self.aircraft_list:
+            aircraft.nav_route_signature = ""
+            aircraft.configure_route(points)
 
     def set_prl_length(self, duration_in_sec: int):
         for aircraft in self.aircraft_list:

@@ -1,7 +1,8 @@
 import pygame
 
 from pages.radar.data.aircraft_data.Aircraft import Aircraft
-from pages.radar.helpers.level_helper import format_level
+from pages.radar.helpers.level_helper import format_level, parse_level_input
+from pages.radar.view.menus.ClickableButton import ClickableButton
 from pages.radar.view.menus.GenericWindow import GenericWindow
 
 
@@ -31,7 +32,22 @@ class AircraftWindow(GenericWindow):
         self.aircraft: Aircraft | None = None
         self.editing_field: str | None = None
         self.edit_text = ""
+        self.edit_cursor = 0
         self.error_message = ""
+        self.navigation_buttons = [
+            ClickableButton(0, 0, mode, 55, 24, self.set_navigation_mode, mode)
+            for mode in ("NAV", "HDG", "APP")
+        ]
+        self.button_list.extend(self.navigation_buttons)
+        self.update_rect()
+
+    def update_rect(self):
+        super().update_rect()
+        for index, button in enumerate(self.navigation_buttons):
+            button.rect.topleft = (
+                self.pos_x + 10 + index * 62,
+                self.pos_y + self.title_bar_height + 8,
+            )
 
     def select_aircraft(self, aircraft: Aircraft):
         self.finish_edit()
@@ -40,6 +56,8 @@ class AircraftWindow(GenericWindow):
 
         self.aircraft = aircraft
         aircraft.selected = True
+        for button in self.navigation_buttons:
+            button.selected = button.txt == aircraft.nav_mode
         self.title = f"Aircraft - {aircraft.callsign}"
         self.editing_field = None
         self.error_message = ""
@@ -61,7 +79,7 @@ class AircraftWindow(GenericWindow):
     def get_value_rect(self, row: int) -> pygame.Rect:
         return pygame.Rect(
             self.pos_x + 220,
-            self.pos_y + self.title_bar_height + 7 + row * self.row_height,
+            self.pos_y + self.title_bar_height + 43 + row * self.row_height,
             self.width - 235,
             self.row_height - 4,
         )
@@ -76,8 +94,15 @@ class AircraftWindow(GenericWindow):
             surface.blit(prompt, (self.pos_x + 14, self.pos_y + self.title_bar_height + 18))
             return
 
+        surface.blit(
+            font.render("Navigation", True, (220, 220, 220)),
+            (self.pos_x + 200, self.pos_y + self.title_bar_height + 11),
+        )
+        for button in self.navigation_buttons:
+            self.draw_button(surface, font, button)
+
         for row, (label, attribute, _, editable) in enumerate(self.fields):
-            y = self.pos_y + self.title_bar_height + 7 + row * self.row_height
+            y = self.pos_y + self.title_bar_height + 43 + row * self.row_height
             label_surface = font.render(label, True, (220, 220, 220))
             label_rect = pygame.Rect(self.pos_x + 10, y + 3, 200, self.row_height - 4)
             label_area = pygame.Rect(
@@ -112,6 +137,15 @@ class AircraftWindow(GenericWindow):
                 value_surface.get_height(),
             )
             surface.blit(value_surface, text_rect, area=value_area)
+            if self.editing_field == attribute:
+                cursor_x = text_rect.x + font.size(self.edit_text[:self.edit_cursor])[0]
+                pygame.draw.line(
+                    surface,
+                    (255, 255, 255),
+                    (cursor_x, value_rect.y + 4),
+                    (cursor_x, value_rect.bottom - 4),
+                    1,
+                )
 
         if self.error_message:
             error_surface = font.render(self.error_message, True, (255, 120, 120))
@@ -136,10 +170,21 @@ class AircraftWindow(GenericWindow):
 
         for row, (_, attribute, _, editable) in enumerate(self.fields):
             if editable and self.get_value_rect(row).collidepoint(mouse_pos):
+                if self.editing_field == "route" and attribute == "route":
+                    self.edit_cursor = self.get_route_cursor(mouse_pos[0])
+                    return True
+
                 self.editing_field = attribute
-                self.edit_text = ""
+                self.edit_text = (
+                    str(getattr(self.aircraft, attribute))
+                    if attribute in ("squawk", "route")
+                    else ""
+                )
+                self.edit_cursor = len(self.edit_text)
                 self.error_message = ""
                 pygame.key.start_text_input()
+                if attribute == "route":
+                    self.edit_cursor = self.get_route_cursor(mouse_pos[0])
                 return True
 
         self.finish_edit()
@@ -150,7 +195,12 @@ class AircraftWindow(GenericWindow):
             return False
 
         if event.type == pygame.TEXTINPUT:
-            self.edit_text += event.text
+            self.edit_text = (
+                self.edit_text[:self.edit_cursor]
+                + event.text
+                + self.edit_text[self.edit_cursor:]
+            )
+            self.edit_cursor += len(event.text)
             return True
 
         if event.type != pygame.KEYDOWN:
@@ -161,11 +211,29 @@ class AircraftWindow(GenericWindow):
         elif event.key == pygame.K_ESCAPE:
             self.finish_edit()
         elif event.key == pygame.K_BACKSPACE:
-            self.edit_text = self.edit_text[:-1]
-        elif event.key == pygame.K_DELETE or (
-            event.key == pygame.K_a and event.mod & pygame.KMOD_CTRL
-        ):
+            if self.edit_cursor:
+                self.edit_text = (
+                    self.edit_text[:self.edit_cursor - 1]
+                    + self.edit_text[self.edit_cursor:]
+                )
+                self.edit_cursor -= 1
+        elif event.key == pygame.K_DELETE:
+            if self.edit_cursor < len(self.edit_text):
+                self.edit_text = (
+                    self.edit_text[:self.edit_cursor]
+                    + self.edit_text[self.edit_cursor + 1:]
+                )
+        elif event.key == pygame.K_LEFT:
+            self.edit_cursor = max(0, self.edit_cursor - 1)
+        elif event.key == pygame.K_RIGHT:
+            self.edit_cursor = min(len(self.edit_text), self.edit_cursor + 1)
+        elif event.key == pygame.K_HOME:
+            self.edit_cursor = 0
+        elif event.key == pygame.K_END:
+            self.edit_cursor = len(self.edit_text)
+        elif event.key == pygame.K_a and event.mod & pygame.KMOD_CTRL:
             self.edit_text = ""
+            self.edit_cursor = 0
 
         return True
 
@@ -176,10 +244,13 @@ class AircraftWindow(GenericWindow):
         field = next(field for field in self.fields if field[1] == self.editing_field)
         label, attribute, value_type, _ = field
         try:
-            value = value_type(self.edit_text.strip())
+            if attribute == "altitude_req":
+                value = parse_level_input(self.edit_text)
+            else:
+                value = value_type(self.edit_text.strip())
             if attribute == "heading_req" and not 0 <= value <= 360:
                 raise ValueError
-            if attribute in ("ias_req", "rate_of_turn_req") and value < 0:
+            if attribute in ("ias_req", "rate_of_turn_req", "altitude_req") and value < 0:
                 raise ValueError
         except ValueError:
             self.error_message = f"Enter a valid {label.lower()} value"
@@ -187,6 +258,25 @@ class AircraftWindow(GenericWindow):
 
         setattr(self.aircraft, attribute, value)
         self.finish_edit()
+
+    def set_navigation_mode(self, mode: str):
+        if self.aircraft is None:
+            return
+
+        self.aircraft.nav_mode = mode
+        for button in self.navigation_buttons:
+            button.selected = button.txt == mode
+
+    def get_route_cursor(self, mouse_x: int) -> int:
+        value_rect = self.get_value_rect(14)
+        relative_x = mouse_x - value_rect.x - 5
+        font = pygame.font.SysFont("consolas", 14)
+        for index in range(len(self.edit_text) + 1):
+            current_width = font.size(self.edit_text[:index])[0]
+            next_width = font.size(self.edit_text[:index + 1])[0] if index < len(self.edit_text) else current_width
+            if relative_x < (current_width + next_width) / 2:
+                return index
+        return len(self.edit_text)
 
     def finish_edit(self):
         self.editing_field = None

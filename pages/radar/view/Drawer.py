@@ -239,7 +239,9 @@ class Drawer:
                 text_surface = self.font.render(
                     str(field_value),
                     True,
-                    (255, 255, 255)
+                    (255, 70, 70)
+                    if field_name == "squawk_status" and field_value != "VFR"
+                    else (255, 255, 255)
                 )
 
                 self.surface.blit(

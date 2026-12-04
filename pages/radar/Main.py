@@ -93,6 +93,12 @@ class Main:
         )
         # TODO: REMOVE NEXT LINE AFTER DEBUG
         self.test_init()
+        navigation_points = {}
+        for point in self.airspace.points:
+            navigation_points[point.name.upper()] = (point.pos_x, point.pos_y)
+            if point.abbreviation:
+                navigation_points[point.abbreviation.upper()] = (point.pos_x, point.pos_y)
+        self.aircraft_handler.set_navigation_points(navigation_points)
 
     def run(self):
         while self.is_running:
