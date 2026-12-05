@@ -37,6 +37,7 @@ class Label:
         self.buffer = 5
         self.field_padding_x = 3
         self.field_padding_y = 1
+        self.border_padding = 7
         self.field_hover_color = (70, 70, 120)
 
         # --------------------------------------------------------------
@@ -200,12 +201,12 @@ class Label:
 
         self.field_rects.clear()
 
-        current_y = screen_y
-        max_right = screen_x
+        current_y = screen_y + self.border_padding
+        max_right = screen_x + self.border_padding
 
         for line in self.lines:
 
-            current_x = screen_x
+            current_x = screen_x + self.border_padding
 
             for field_name, field_value in line:
 
@@ -237,10 +238,10 @@ class Label:
             current_y += self.line_height
 
         self.rect = pygame.Rect(
-            screen_x - self.field_padding_x,
-            screen_y - self.field_padding_y,
-            max_right - screen_x + self.field_padding_x * 2,
-            len(self.lines) * self.line_height + self.field_padding_y * 2
+            screen_x,
+            screen_y,
+            max_right - screen_x + self.border_padding,
+            len(self.lines) * self.line_height + self.border_padding * 2
         )
 
     # ==================================================================

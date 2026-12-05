@@ -133,13 +133,16 @@ class Drawer:
                     acft.color_history_dots,
                 )
 
+        aircraft_color = self.color_bright if acft.bright else acft.color_body
+        prl_color = self.color_bright if acft.bright else acft.color_prl
+
         # Acft body
         self.draw_rect_centered_radar(
             acft.pos_x,
             acft.pos_y,
             acft.body_width,
             acft.body_height,
-            acft.color_body
+            aircraft_color
         )
 
         # Acft PRL
@@ -148,7 +151,7 @@ class Drawer:
             acft.pos_y,
             acft.prl_end_x,
             acft.prl_end_y,
-            acft.color_prl
+            prl_color
         )
 
         self.draw_aircraft_label(acft)
@@ -214,7 +217,7 @@ class Drawer:
             aircraft_y,
             connection_x,
             connection_y,
-            (255, 255, 255),
+            self.color_bright if acft.bright else self.color_default,
             1
         )
 
