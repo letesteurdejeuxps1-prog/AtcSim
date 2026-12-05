@@ -154,6 +154,11 @@ class Drawer:
             prl_color
         )
 
+        if acft.show_route and acft.nav_waypoints:
+            route_points = [(acft.pos_x, acft.pos_y), *acft.nav_waypoints]
+            for start, end in zip(route_points, route_points[1:]):
+                self.draw_line_radar(*start, *end, (255, 190, 70), 2)
+
         self.draw_aircraft_label(acft)
 
     def draw_filled_circle_radar(

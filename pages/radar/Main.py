@@ -13,6 +13,7 @@ from pages.radar.view.Screen import Screen
 from pages.radar.view.menus.AircraftWindow import AircraftWindow
 from pages.radar.view.menus.BrightWindow import BrightWindow
 from pages.radar.view.menus.CommandWindow import CommandWindow
+from pages.radar.view.menus.InfoWindow import InfoWindow
 from pages.radar.view.menus.MeteoWindow import MeteoWindow
 from pages.radar.view.menus.MainMenu import MainMenu
 
@@ -70,6 +71,7 @@ class Main:
             set(),
         )
         self.bright_window = BrightWindow(1040, 60)
+        self.info_window = InfoWindow(500, 450)
         # TODO Remove next line after debug
         self.testing_object = Test()
         self.main_menu = MainMenu(
@@ -82,6 +84,7 @@ class Main:
             self.open_command_window,
             self.open_bright_window,
             self.qdm_tool.set_button_selected,
+            self.open_info_window,
         )
         self.aircraft_window.visibility_changed_callback = (
             lambda visible: self.main_menu.set_window_button_selected("Aircraft", visible)
@@ -92,11 +95,15 @@ class Main:
         self.bright_window.visibility_changed_callback = (
             lambda visible: self.main_menu.set_window_button_selected("BRIGHT", visible)
         )
+        self.info_window.visibility_changed_callback = (
+            lambda visible: self.main_menu.set_window_button_selected("INFO", visible)
+        )
         self.screen = Screen(self.main_surface, self.root_directory, self.camera, self.variables, self.main_menu)
         self.screen.add_window(self.aircraft_window)
         self.screen.add_window(self.meteo_window)
         self.screen.add_window(self.command_window)
         self.screen.add_window(self.bright_window)
+        self.screen.add_window(self.info_window)
         self.screen.qdm_tool = self.qdm_tool
 
         # Init function
@@ -134,6 +141,12 @@ class Main:
             self.bright_window.open()
         else:
             self.bright_window.close()
+
+    def open_info_window(self, visible: bool = True):
+        if visible:
+            self.info_window.open()
+        else:
+            self.info_window.close()
 
     def init(self):
         pygame.display.set_caption(self.variables.game_caption)

@@ -10,6 +10,9 @@ shown in feet and as flight levels at or above the fixed transition level
 (FL055). **Aircraft** and **Meteo** open their respective information windows.
 The **Aircraft** and **CMD** menu buttons toggle their windows; selecting an
 aircraft updates the Aircraft window only if it is already open.
+The **INFO** button opens a compact, read-only window for the selected aircraft,
+showing the aircraft whose label was most recently hovered:
+`{Callsign} | Type {Type} | WTC/{wake} | SSR/{squawk}` and `Route: {route}`.
 The **BRIGHT** button opens a keypad; entering four digits adds that squawk to
 the highlight list. Click a listed squawk to remove it, or use **SELECT** and click
 an aircraft or label to toggle that aircraft's highlight. Highlighted labels
@@ -19,6 +22,8 @@ Use **QDM** to draw a bearing and distance between two clicked positions,
 airspace points, or aircraft. The preview follows the cursor after the first
 click; right-click cancels it or removes a completed line. **0.5** sets aircraft
 PRLs to 30 seconds.
+Middle-click an aircraft label to toggle its route lines between the aircraft
+and each remaining route point.
 
 In the aircraft window, enter requested altitudes as hundreds of feet (for
 example, `25` means 2,500 ft and `110` means FL110). NAV follows the listed

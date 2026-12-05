@@ -61,6 +61,7 @@ class Aircraft:
         self.nav_route_index = 0
         self.selected = False
         self.bright = False
+        self.show_route = False
         self.history_positions: list[tuple[float, float]] = []
 
         # Draw values

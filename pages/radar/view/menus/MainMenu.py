@@ -18,6 +18,7 @@ class MainMenu:
             open_command_callback,
             open_bright_callback,
             toggle_qdm_callback,
+            open_info_callback,
     ):
         self.set_prl_length_callback = set_prl_length_callback
         self.set_label_mode_callback = set_label_mode_callback
@@ -27,6 +28,7 @@ class MainMenu:
         self.open_command_callback = open_command_callback
         self.open_bright_callback = open_bright_callback
         self.toggle_qdm_callback = toggle_qdm_callback
+        self.open_info_callback = open_info_callback
         self.window_buttons = {}
         # Positions
         self.pos_x = 0
@@ -84,7 +86,7 @@ class MainMenu:
             }.get(txt, False)
 
             self.button_list.append(button)
-            if txt in ("Aircraft", "CMD", "BRIGHT", "QDM"):
+            if txt in ("Aircraft", "CMD", "INFO", "BRIGHT", "QDM"):
                 self.window_buttons[txt] = button
             button_x_pos += button.width + self.padding_right
 
@@ -94,7 +96,7 @@ class MainMenu:
         x = 10
         groups = (
             {"A", "S", "V"},
-            {"Aircraft", "Meteo", "CMD"},
+            {"Aircraft", "Meteo", "CMD", "INFO"},
             {"BRIGHT", "QDM"},
             {"0", "0.5", "1", "2", "3", "4", "5", "10", "Dots"},
         )
@@ -179,119 +181,126 @@ class MainMenu:
             (
                 "A",
                 ClickableButton,
-                50,
+                40,
                 self.button_action_toggle_mode_a_display,
                 None
             ),
             (
                 "S",
                 ClickableButton,
-                50,
+                40,
                 self.button_action_toggle_mode_s_display,
                 None
             ),
             (
                 "V",
                 ClickableButton,
-                50,
+                40,
                 self.button_action_toggle_mode_v_display,
                 None
             ),
             (
                 "Aircraft",
                 ClickableButton,
-                82,
+                72,
                 self.button_action_toggle_window,
                 "Aircraft"
             ),
             (
                 "Meteo",
                 GenericButton,
-                64,
+                58,
                 self.open_meteo_callback,
                 None
             ),
             (
                 "CMD",
                 ClickableButton,
-                45,
+                36,
                 self.button_action_toggle_window,
                 "CMD"
             ),
             (
+                "INFO",
+                ClickableButton,
+                42,
+                self.button_action_toggle_window,
+                "INFO"
+            ),
+            (
                 "BRIGHT",
                 ClickableButton,
-                68,
+                60,
                 self.button_action_toggle_window,
                 "BRIGHT"
             ),
             (
                 "QDM",
                 ClickableButton,
-                48,
+                42,
                 self.button_action_toggle_qdm,
                 None
             ),
             (
                 "0",
                 GenericButton,
-                37,
+                32,
                 self.button_action_set_prl_length,
                 0
             ),
             (
                 "0.5",
                 GenericButton,
-                37,
+                32,
                 self.button_action_set_prl_length,
                 30
             ),
             (
                 "1",
                 GenericButton,
-                37,
+                32,
                 self.button_action_set_prl_length,
                 60
             ),
             (
                 "2",
                 GenericButton,
-                37,
+                32,
                 self.button_action_set_prl_length,
                 120
             ),
             (
                 "3",
                 GenericButton,
-                37,
+                32,
                 self.button_action_set_prl_length,
                 180
             ),
             (
                 "4",
                 GenericButton,
-                37,
+                32,
                 self.button_action_set_prl_length,
                 240
             ),
             (
                 "5",
                 GenericButton,
-                37,
+                32,
                 self.button_action_set_prl_length,
                 300
             ),
             (
                 "10",
                 GenericButton,
-                37,
+                32,
                 self.button_action_set_prl_length,
                 600
             ),
             (
                 "Dots",
                 ClickableButton,
-                72,
+                60,
                 self.button_action_toggle_trails_line,
                 None
             ),
@@ -316,6 +325,8 @@ class MainMenu:
             if window_name == "Aircraft"
             else self.open_command_callback
             if window_name == "CMD"
+            else self.open_info_callback
+            if window_name == "INFO"
             else self.open_bright_callback
         )
         callback(button.selected)

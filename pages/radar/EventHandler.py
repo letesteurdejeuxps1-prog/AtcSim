@@ -213,6 +213,15 @@ class EventHandler:
             self.parent.screen.main_menu.mouse_down(mouse_pos)
 
         elif event.button == 2:
+            if self.parent.screen.main_menu.rect.collidepoint(mouse_pos) or any(
+                window.visible and window.rect.collidepoint(mouse_pos)
+                for window in self.parent.screen.windows
+            ):
+                return
+            for aircraft in reversed(self.parent.aircraft_handler.aircraft_list):
+                if aircraft.label.contains_point(mouse_pos):
+                    aircraft.show_route = not aircraft.show_route
+                    return
             self.parent.middle_click_on = True
 
         elif event.button == 3:
@@ -278,8 +287,20 @@ class EventHandler:
         # LABEL HOVER
         # ----------------------------------------------------------
 
+        hovered_aircraft = None
         for aircraft in self.parent.aircraft_handler.aircraft_list:
             aircraft.label.update_hover(mouse_pos)
+            if aircraft.label.contains_point(mouse_pos):
+                hovered_aircraft = aircraft
+        cursor_over_overlay = (
+            self.parent.screen.main_menu.rect.collidepoint(mouse_pos)
+            or any(
+                window.visible and window.rect.collidepoint(mouse_pos)
+                for window in self.parent.screen.windows
+            )
+        )
+        if hovered_aircraft is not None and not cursor_over_overlay:
+            self.parent.info_window.set_aircraft(hovered_aircraft)
 
         # ----------------------------------------------------------
         # LABEL DRAGGING
