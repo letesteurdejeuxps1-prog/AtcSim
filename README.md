@@ -10,6 +10,10 @@ shown in feet and as flight levels at or above the fixed transition level
 (FL055). **Aircraft** and **Meteo** open their respective information windows.
 The **Aircraft** and **CMD** menu buttons toggle their windows; selecting an
 aircraft updates the Aircraft window only if it is already open.
+The **BRIGHT** button opens a keypad; entering four digits adds that squawk to
+the highlight list. Click a listed squawk to remove it, or use **SELECT** and click
+an aircraft or label to toggle that aircraft's highlight. Highlighted labels
+are bright white; special squawk alerts retain their alert color.
 
 In the aircraft window, enter requested altitudes as hundreds of feet (for
 example, `25` means 2,500 ft and `110` means FL110). NAV follows the listed

@@ -10,6 +10,7 @@ from pages.radar.helpers.Test import Test
 from pages.radar.view.Camera import Camera
 from pages.radar.view.Screen import Screen
 from pages.radar.view.menus.AircraftWindow import AircraftWindow
+from pages.radar.view.menus.BrightWindow import BrightWindow
 from pages.radar.view.menus.CommandWindow import CommandWindow
 from pages.radar.view.menus.MeteoWindow import MeteoWindow
 from pages.radar.view.menus.MainMenu import MainMenu
@@ -66,6 +67,7 @@ class Main:
             lambda: self.aircraft_window.aircraft,
             set(),
         )
+        self.bright_window = BrightWindow(1040, 60)
         # TODO Remove next line after debug
         self.testing_object = Test()
         self.main_menu = MainMenu(
@@ -76,6 +78,7 @@ class Main:
             self.open_aircraft_window,
             self.open_meteo_window,
             self.open_command_window,
+            self.open_bright_window,
         )
         self.aircraft_window.visibility_changed_callback = (
             lambda visible: self.main_menu.set_window_button_selected("Aircraft", visible)
@@ -83,10 +86,14 @@ class Main:
         self.command_window.visibility_changed_callback = (
             lambda visible: self.main_menu.set_window_button_selected("CMD", visible)
         )
+        self.bright_window.visibility_changed_callback = (
+            lambda visible: self.main_menu.set_window_button_selected("BRIGHT", visible)
+        )
         self.screen = Screen(self.main_surface, self.root_directory, self.camera, self.variables, self.main_menu)
         self.screen.add_window(self.aircraft_window)
         self.screen.add_window(self.meteo_window)
         self.screen.add_window(self.command_window)
+        self.screen.add_window(self.bright_window)
 
         # Init function
         self.init()
@@ -113,6 +120,16 @@ class Main:
             self.command_window.open()
         else:
             self.command_window.close()
+
+    def open_bright_window(self, visible: bool = True):
+        if visible:
+            self.bright_window.place_away_from(
+                self.screen.windows,
+                (self.variables.display_width, self.variables.display_height),
+            )
+            self.bright_window.open()
+        else:
+            self.bright_window.close()
 
     def init(self):
         pygame.display.set_caption(self.variables.game_caption)
@@ -166,6 +183,8 @@ class Main:
 
             radar_elapsed_time = self.get_radar_update_elapsed_time()
             self.aircraft_handler.update(radar_elapsed_time)
+            for aircraft in self.aircraft_handler.aircraft_list:
+                aircraft.bright = self.bright_window.is_aircraft_bright(aircraft)
 
             self.screen.update(
                 self.airspace,

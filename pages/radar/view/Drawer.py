@@ -15,7 +15,8 @@ class Drawer:
     icon_file_folder = os.path.join("pages", "radar", "medias")
     icon_file_format = ".png"
     point_color: str = "W"
-    color_default: tuple[int, int, int] = (255, 255, 255)
+    color_default: tuple[int, int, int] = (200, 200, 200)
+    color_bright: tuple[int, int, int] = (45, 250, 250)
 
     font_size: int = 14
 
@@ -241,7 +242,9 @@ class Drawer:
                     True,
                     (255, 70, 70)
                     if field_name == "squawk_status" and field_value != "VFR"
-                    else (255, 255, 255)
+                    else (self.color_bright)
+                    if acft.bright
+                    else (self.color_default)
                 )
 
                 self.surface.blit(

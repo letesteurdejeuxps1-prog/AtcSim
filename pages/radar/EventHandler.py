@@ -24,7 +24,7 @@ class EventHandler:
             self.parent.toggle_windowed_fullscreen()
             return
 
-        if event.type in (pygame.KEYDOWN, pygame.TEXTINPUT):
+        if event.type in (pygame.KEYDOWN, pygame.TEXTINPUT, pygame.MOUSEWHEEL):
             for window in reversed(self.parent.screen.windows):
                 if window.handle_event(event):
                     return
@@ -104,6 +104,30 @@ class EventHandler:
 
         if event.button == 1:
             self.parent.left_click_on = True
+            if self.parent.bright_window.select_armed:
+                click_on_window = self.parent.screen.main_menu.rect.collidepoint(mouse_pos) or any(
+                    window.visible and window.rect.collidepoint(mouse_pos)
+                    for window in self.parent.screen.windows
+                )
+                if not click_on_window:
+                    for aircraft in reversed(self.parent.aircraft_handler.aircraft_list):
+                        aircraft_x = world_to_screen_x(
+                            aircraft.pos_x,
+                            self.parent.camera.cam_offset_x,
+                            self.parent.camera.zoom,
+                        )
+                        aircraft_y = world_to_screen_y(
+                            aircraft.pos_y,
+                            self.parent.camera.cam_offset_y,
+                            self.parent.camera.zoom,
+                        )
+                        aircraft_rect = pygame.Rect(
+                            0, 0, aircraft.body_width, aircraft.body_height
+                        )
+                        aircraft_rect.center = (aircraft_x, aircraft_y)
+                        if aircraft.label.contains_point(mouse_pos) or aircraft_rect.collidepoint(mouse_pos):
+                            self.parent.bright_window.toggle_aircraft_brightness(aircraft)
+                            return
 
             # ----------------------------------------------------------
             # 1. WINDOWS HAVE PRIORITY

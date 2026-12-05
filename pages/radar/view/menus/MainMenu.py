@@ -15,7 +15,8 @@ class MainMenu:
             toggle_trails_callback,
             open_aircraft_callback,
             open_meteo_callback,
-            open_command_callback
+            open_command_callback,
+            open_bright_callback,
     ):
         self.set_prl_length_callback = set_prl_length_callback
         self.set_label_mode_callback = set_label_mode_callback
@@ -23,6 +24,7 @@ class MainMenu:
         self.open_aircraft_callback = open_aircraft_callback
         self.open_meteo_callback = open_meteo_callback
         self.open_command_callback = open_command_callback
+        self.open_bright_callback = open_bright_callback
         self.window_buttons = {}
         # Positions
         self.pos_x = 0
@@ -80,7 +82,7 @@ class MainMenu:
             }.get(txt, False)
 
             self.button_list.append(button)
-            if txt in ("Aircraft", "CMD"):
+            if txt in ("Aircraft", "CMD", "BRIGHT"):
                 self.window_buttons[txt] = button
             button_x_pos += button.width + self.padding_right
 
@@ -210,51 +212,58 @@ class MainMenu:
                 "CMD"
             ),
             (
+                "BRIGHT",
+                ClickableButton,
+                75,
+                self.button_action_toggle_window,
+                "BRIGHT"
+            ),
+            (
                 "0",
                 GenericButton,
-                50,
+                43,
                 self.button_action_set_prl_length,
                 0
             ),
             (
                 "1",
                 GenericButton,
-                50,
+                43,
                 self.button_action_set_prl_length,
                 60
             ),
             (
                 "2",
                 GenericButton,
-                50,
+                43,
                 self.button_action_set_prl_length,
                 120
             ),
             (
                 "3",
                 GenericButton,
-                50,
+                43,
                 self.button_action_set_prl_length,
                 180
             ),
             (
                 "4",
                 GenericButton,
-                50,
+                43,
                 self.button_action_set_prl_length,
                 240
             ),
             (
                 "5",
                 GenericButton,
-                50,
+                43,
                 self.button_action_set_prl_length,
                 300
             ),
             (
                 "10",
                 GenericButton,
-                50,
+                43,
                 self.button_action_set_prl_length,
                 600
             ),
@@ -278,6 +287,8 @@ class MainMenu:
             self.open_aircraft_callback
             if window_name == "Aircraft"
             else self.open_command_callback
+            if window_name == "CMD"
+            else self.open_bright_callback
         )
         callback(button.selected)
 
