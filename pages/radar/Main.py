@@ -60,6 +60,7 @@ class Main:
         self.aircraft_handler = AircraftHandler()
         self.camera = Camera()
         self.qdm_tool = QDMTool()
+        self.simulation_time_seconds = 9 * 60 * 60
         self.aircraft_window = AircraftWindow(20, 70, 460, 500)
         self.meteo_window = MeteoWindow(500, 70)
         self.command_window = CommandWindow(
@@ -105,6 +106,7 @@ class Main:
         self.screen.add_window(self.bright_window)
         self.screen.add_window(self.info_window)
         self.screen.qdm_tool = self.qdm_tool
+        self.screen.drawer.clock_seconds = self.simulation_time_seconds
 
         # Init function
         self.init()
@@ -209,7 +211,9 @@ class Main:
             )
             pygame.display.flip()
 
-            self.main_clock.tick(self.variables.display_fps)
+            elapsed_frame_ms = self.main_clock.tick(self.variables.display_fps)
+            self.simulation_time_seconds += elapsed_frame_ms / 1000
+            self.screen.drawer.clock_seconds = self.simulation_time_seconds
 
         pygame.quit()
 

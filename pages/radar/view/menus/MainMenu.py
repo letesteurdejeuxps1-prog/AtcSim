@@ -181,126 +181,126 @@ class MainMenu:
             (
                 "A",
                 ClickableButton,
-                40,
+                32,
                 self.button_action_toggle_mode_a_display,
                 None
             ),
             (
                 "S",
                 ClickableButton,
-                40,
+                32,
                 self.button_action_toggle_mode_s_display,
                 None
             ),
             (
                 "V",
                 ClickableButton,
-                40,
+                32,
                 self.button_action_toggle_mode_v_display,
                 None
             ),
             (
                 "Aircraft",
                 ClickableButton,
-                72,
+                60,
                 self.button_action_toggle_window,
                 "Aircraft"
             ),
             (
                 "Meteo",
                 GenericButton,
-                58,
+                48,
                 self.open_meteo_callback,
                 None
             ),
             (
                 "CMD",
                 ClickableButton,
-                36,
+                32,
                 self.button_action_toggle_window,
                 "CMD"
             ),
             (
                 "INFO",
                 ClickableButton,
-                42,
+                36,
                 self.button_action_toggle_window,
                 "INFO"
             ),
             (
                 "BRIGHT",
                 ClickableButton,
-                60,
+                50,
                 self.button_action_toggle_window,
                 "BRIGHT"
             ),
             (
                 "QDM",
                 ClickableButton,
-                42,
+                34,
                 self.button_action_toggle_qdm,
                 None
             ),
             (
                 "0",
                 GenericButton,
-                32,
+                27,
                 self.button_action_set_prl_length,
                 0
             ),
             (
                 "0.5",
                 GenericButton,
-                32,
+                27,
                 self.button_action_set_prl_length,
                 30
             ),
             (
                 "1",
                 GenericButton,
-                32,
+                27,
                 self.button_action_set_prl_length,
                 60
             ),
             (
                 "2",
                 GenericButton,
-                32,
+                27,
                 self.button_action_set_prl_length,
                 120
             ),
             (
                 "3",
                 GenericButton,
-                32,
+                27,
                 self.button_action_set_prl_length,
                 180
             ),
             (
                 "4",
                 GenericButton,
-                32,
+                27,
                 self.button_action_set_prl_length,
                 240
             ),
             (
                 "5",
                 GenericButton,
-                32,
+                27,
                 self.button_action_set_prl_length,
                 300
             ),
             (
                 "10",
                 GenericButton,
-                32,
+                27,
                 self.button_action_set_prl_length,
                 600
             ),
             (
                 "Dots",
                 ClickableButton,
-                60,
+                50,
                 self.button_action_toggle_trails_line,
                 None
             ),

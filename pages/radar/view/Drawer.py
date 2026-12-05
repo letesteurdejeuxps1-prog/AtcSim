@@ -1,3 +1,4 @@
+import math
 import os
 
 import pygame
@@ -27,6 +28,7 @@ class Drawer:
         self.root_directory = root_directory
         self.camera = camera
         self.font = pygame.font.SysFont("consolas", self.font_size)
+        self.clock_seconds = 9 * 60 * 60
 
     def draw_line_radar(
             self,
@@ -156,10 +158,39 @@ class Drawer:
 
         if acft.show_route and acft.nav_waypoints:
             route_points = [(acft.pos_x, acft.pos_y), *acft.nav_waypoints]
+            elapsed_route_distance = 0.0
             for start, end in zip(route_points, route_points[1:]):
                 self.draw_line_radar(*start, *end, (255, 190, 70), 2)
+                elapsed_route_distance += math.dist(start, end)
+                eta_seconds = (
+                    self.clock_seconds + elapsed_route_distance * 3600 / acft.gs
+                    if acft.gs > 0
+                    else None
+                )
+                eta = (
+                    self.format_clock_time(eta_seconds)
+                    if eta_seconds is not None
+                    else "--:--"
+                )
+                point_x = world_to_screen_x(end[0], self.camera.cam_offset_x, self.camera.zoom)
+                point_y = world_to_screen_y(end[1], self.camera.cam_offset_y, self.camera.zoom)
+                self.draw_route_eta((round(point_x) + 8, round(point_y) - 8), eta)
 
         self.draw_aircraft_label(acft)
+
+    @staticmethod
+    def format_clock_time(seconds: float) -> str:
+        seconds_in_day = 24 * 60 * 60
+        time_of_day = int(seconds) % seconds_in_day
+        hours, remainder = divmod(time_of_day, 60 * 60)
+        minutes, seconds = divmod(remainder, 60)
+        return f"{hours:02d}:{minutes:02d}"
+
+    def draw_route_eta(self, position: tuple[int, int], eta: str):
+        rendered = self.font.render(eta, True, (255, 190, 70))
+        rect = rendered.get_rect(topleft=position)
+        pygame.draw.rect(self.surface, (0, 0, 0), rect.inflate(4, 2))
+        self.surface.blit(rendered, rect)
 
     def draw_filled_circle_radar(
             self,
@@ -301,6 +332,16 @@ class Drawer:
         for button in main_menu.button_list:
             self.draw_menu_button(button)
 
+        clock_rect = pygame.Rect(main_menu.width - 245, 10, 110, 30)
+        pygame.draw.rect(self.surface, (70, 70, 70), clock_rect)
+        pygame.draw.rect(self.surface, (255, 255, 255), clock_rect, 2)
+        clock_text = self.font.render(
+            self.format_clock_time(self.clock_seconds),
+            True,
+            (255, 255, 255),
+        )
+        self.surface.blit(clock_text, clock_text.get_rect(center=clock_rect.center))
+
         transition_rect = pygame.Rect(main_menu.width - 125, 10, 110, 30)
         pygame.draw.rect(self.surface, (70, 70, 70), transition_rect)
         pygame.draw.rect(self.surface, (255, 255, 255), transition_rect, 2)
@@ -317,11 +358,15 @@ class Drawer:
         self.draw_fixed_rect_from_rect_radar(button.rect, button.get_margin_color(), 3)
 
         # Draw text
-        text_surface = self.font.render(
-            str(button.txt),
-            True,
-            button.txt_color
-        )
+        text = str(button.txt)
+        font_size = self.font_size
+        button_font = self.font
+        while font_size > 8:
+            button_font = pygame.font.SysFont("consolas", font_size)
+            if button_font.size(text)[0] <= button.width - 8:
+                break
+            font_size -= 1
+        text_surface = button_font.render(text, True, button.txt_color)
         mid_x = button.rect.centerx
         mid_y = button.rect.centery
         rect = text_surface.get_rect(center=(mid_x, mid_y))
