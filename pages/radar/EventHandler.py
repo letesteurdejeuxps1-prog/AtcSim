@@ -134,6 +134,15 @@ class EventHandler:
             # ----------------------------------------------------------
 
             for window in self.parent.screen.windows:
+                if window.visible and window.rect.collidepoint(mouse_pos):
+                    if window is self.parent.aircraft_window:
+                        self.parent.command_window.blur_input()
+                    elif window is self.parent.command_window:
+                        self.parent.aircraft_window.finish_edit()
+                    elif self.parent.command_window.editing:
+                        self.parent.command_window.blur_input()
+                    elif self.parent.aircraft_window.editing_field is not None:
+                        self.parent.aircraft_window.finish_edit()
                 if window.mouse_down(mouse_pos):
                     self.dragging_window = window
                     return

@@ -40,9 +40,12 @@ class CommandWindow(GenericWindow):
         self.navigation_points = {point.upper() for point in point_names}
 
     def close(self, args=None):
+        self.blur_input()
+        super().close(args)
+
+    def blur_input(self):
         self.editing = False
         pygame.key.stop_text_input()
-        super().close(args)
 
     def open(self):
         super().open()
@@ -123,6 +126,8 @@ class CommandWindow(GenericWindow):
             self.editing = True
             pygame.key.start_text_input()
             self.cursor = self.get_cursor_at(mouse_pos[0])
+        else:
+            self.blur_input()
         return True
 
     def handle_event(self, event: pygame.event.Event) -> bool:
@@ -159,9 +164,12 @@ class CommandWindow(GenericWindow):
                 self.insert_text(arrow)
                 self.suppress_text_input = digit
         elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
-            self.execute_command()
-            self.editing = False
-            pygame.key.stop_text_input()
+            if self.execute_command():
+                self.command_text = ""
+                self.cursor = 0
+                self.suppress_text_input = ""
+                self.editing = True
+                pygame.key.start_text_input()
         elif event.key == pygame.K_BACKSPACE:
             if self.cursor > 0:
                 self.command_text = (
@@ -267,11 +275,11 @@ class CommandWindow(GenericWindow):
             raise ValueError(f"Expected a number, got: {value}")
         return int(value)
 
-    def execute_command(self):
+    def execute_command(self) -> bool:
         aircraft = self.get_selected_aircraft()
         if aircraft is None:
             self.error_message = "Select an aircraft first"
-            return
+            return False
 
         try:
             commands = [
@@ -282,7 +290,7 @@ class CommandWindow(GenericWindow):
                 raise ValueError("Enter a command")
         except ValueError as error:
             self.error_message = str(error)
-            return
+            return False
 
         for command, value, extra in commands:
             if command in ("right", "left", "heading"):
@@ -314,3 +322,4 @@ class CommandWindow(GenericWindow):
                 aircraft.nav_mode = "NAV"
 
         self.error_message = ""
+        return True
