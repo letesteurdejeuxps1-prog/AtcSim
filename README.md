@@ -15,6 +15,11 @@ the highlight list. Click a listed squawk to remove it, or use **SELECT** and cl
 an aircraft or label to toggle that aircraft's highlight. Highlighted labels
 are bright white; special squawk alerts retain their alert color.
 
+Use **QDM** to draw a bearing and distance between two clicked positions,
+airspace points, or aircraft. The preview follows the cursor after the first
+click; right-click cancels it or removes a completed line. **0.5** sets aircraft
+PRLs to 30 seconds.
+
 In the aircraft window, enter requested altitudes as hundreds of feet (for
 example, `25` means 2,500 ft and `110` means FL110). NAV follows the listed
 route using airspace point names or abbreviations; HDG follows the requested

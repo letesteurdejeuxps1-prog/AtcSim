@@ -138,6 +138,17 @@ class EventHandler:
                     self.dragging_window = window
                     return
 
+            if self.parent.screen.main_menu.rect.collidepoint(mouse_pos):
+                self.parent.screen.main_menu.mouse_down(mouse_pos)
+                return
+
+            if self.parent.qdm_tool.active:
+                self.parent.qdm_tool.add_point(
+                    self.get_qdm_endpoint(mouse_pos)
+                )
+                self.parent.main_menu.window_buttons["QDM"].selected = self.parent.qdm_tool.active
+                return
+
             # ----------------------------------------------------------
             # 2. AIRCRAFT LABELS
             # ----------------------------------------------------------
@@ -196,6 +207,12 @@ class EventHandler:
             self.parent.middle_click_on = True
 
         elif event.button == 3:
+            if self.parent.qdm_tool.active:
+                self.parent.qdm_tool.set_active(False)
+                self.parent.main_menu.window_buttons["QDM"].selected = False
+                return
+            if self.parent.qdm_tool.delete_at(mouse_pos, self.parent.camera):
+                return
             self.parent.right_click_on = True
 
     # ------------------------------------------------------------------
@@ -296,6 +313,52 @@ class EventHandler:
 
             self.parent.camera.cam_offset_x -= event.rel[0]
             self.parent.camera.cam_offset_y -= event.rel[1]
+
+    def get_qdm_endpoint(self, mouse_pos):
+        for aircraft in reversed(self.parent.aircraft_handler.aircraft_list):
+            aircraft_x = world_to_screen_x(
+                aircraft.pos_x,
+                self.parent.camera.cam_offset_x,
+                self.parent.camera.zoom,
+            )
+            aircraft_y = world_to_screen_y(
+                aircraft.pos_y,
+                self.parent.camera.cam_offset_y,
+                self.parent.camera.zoom,
+            )
+            aircraft_rect = pygame.Rect(
+                0, 0, aircraft.body_width, aircraft.body_height
+            )
+            aircraft_rect.center = (aircraft_x, aircraft_y)
+            if aircraft_rect.collidepoint(mouse_pos) or aircraft.label.contains_point(mouse_pos):
+                return aircraft
+
+        nearest_point = None
+        nearest_distance = 15
+        for point in self.parent.airspace.points:
+            point_x = world_to_screen_x(
+                point.pos_x,
+                self.parent.camera.cam_offset_x,
+                self.parent.camera.zoom,
+            )
+            point_y = world_to_screen_y(
+                point.pos_y,
+                self.parent.camera.cam_offset_y,
+                self.parent.camera.zoom,
+            )
+            distance = pygame.math.Vector2(mouse_pos).distance_to((point_x, point_y))
+            if distance <= nearest_distance:
+                nearest_point = point
+                nearest_distance = distance
+        if nearest_point is not None:
+            return nearest_point
+
+        return (
+            (mouse_pos[0] + self.parent.camera.cam_offset_x)
+            / self.parent.camera.zoom,
+            -(mouse_pos[1] + self.parent.camera.cam_offset_y)
+            / self.parent.camera.zoom,
+        )
 
     def handle_label_field_click(
             self,

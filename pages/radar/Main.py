@@ -8,6 +8,7 @@ from pages.radar.data.aircraft_data.AircraftHandler import AircraftHandler
 from pages.radar.data.Airspace import Airspace
 from pages.radar.helpers.Test import Test
 from pages.radar.view.Camera import Camera
+from pages.radar.view.QDM import QDMTool
 from pages.radar.view.Screen import Screen
 from pages.radar.view.menus.AircraftWindow import AircraftWindow
 from pages.radar.view.menus.BrightWindow import BrightWindow
@@ -57,6 +58,7 @@ class Main:
         self.airspace = Airspace()
         self.aircraft_handler = AircraftHandler()
         self.camera = Camera()
+        self.qdm_tool = QDMTool()
         self.aircraft_window = AircraftWindow(20, 70, 460, 500)
         self.meteo_window = MeteoWindow(500, 70)
         self.command_window = CommandWindow(
@@ -79,6 +81,7 @@ class Main:
             self.open_meteo_window,
             self.open_command_window,
             self.open_bright_window,
+            self.qdm_tool.set_button_selected,
         )
         self.aircraft_window.visibility_changed_callback = (
             lambda visible: self.main_menu.set_window_button_selected("Aircraft", visible)
@@ -94,6 +97,7 @@ class Main:
         self.screen.add_window(self.meteo_window)
         self.screen.add_window(self.command_window)
         self.screen.add_window(self.bright_window)
+        self.screen.qdm_tool = self.qdm_tool
 
         # Init function
         self.init()

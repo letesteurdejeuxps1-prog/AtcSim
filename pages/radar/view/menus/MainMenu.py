@@ -17,6 +17,7 @@ class MainMenu:
             open_meteo_callback,
             open_command_callback,
             open_bright_callback,
+            toggle_qdm_callback,
     ):
         self.set_prl_length_callback = set_prl_length_callback
         self.set_label_mode_callback = set_label_mode_callback
@@ -25,6 +26,7 @@ class MainMenu:
         self.open_meteo_callback = open_meteo_callback
         self.open_command_callback = open_command_callback
         self.open_bright_callback = open_bright_callback
+        self.toggle_qdm_callback = toggle_qdm_callback
         self.window_buttons = {}
         # Positions
         self.pos_x = 0
@@ -82,15 +84,27 @@ class MainMenu:
             }.get(txt, False)
 
             self.button_list.append(button)
-            if txt in ("Aircraft", "CMD", "BRIGHT"):
+            if txt in ("Aircraft", "CMD", "BRIGHT", "QDM"):
                 self.window_buttons[txt] = button
             button_x_pos += button.width + self.padding_right
 
     def resize(self, width: int):
         self.width = width
         self.rect.width = width
-        x = 15
+        x = 10
+        groups = (
+            {"A", "S", "V"},
+            {"Aircraft", "Meteo", "CMD"},
+            {"BRIGHT", "QDM"},
+            {"0", "0.5", "1", "2", "3", "4", "5", "10", "Dots"},
+        )
+        group_index = 0
+        previous_group = groups[group_index]
         for button in self.button_list:
+            if button.txt not in previous_group:
+                group_index += 1
+                previous_group = groups[group_index]
+                x += 12
             button.pos_x = int(x)
             button.rect.x = button.pos_x
             x += button.width + 1
@@ -184,88 +198,102 @@ class MainMenu:
                 None
             ),
             (
-                "Dots",
-                ClickableButton,
-                100,
-                self.button_action_toggle_trails_line,
-                None
-            ),
-            (
                 "Aircraft",
                 ClickableButton,
-                100,
+                82,
                 self.button_action_toggle_window,
                 "Aircraft"
             ),
             (
                 "Meteo",
                 GenericButton,
-                80,
+                64,
                 self.open_meteo_callback,
                 None
             ),
             (
                 "CMD",
                 ClickableButton,
-                55,
+                45,
                 self.button_action_toggle_window,
                 "CMD"
             ),
             (
                 "BRIGHT",
                 ClickableButton,
-                75,
+                68,
                 self.button_action_toggle_window,
                 "BRIGHT"
             ),
             (
+                "QDM",
+                ClickableButton,
+                48,
+                self.button_action_toggle_qdm,
+                None
+            ),
+            (
                 "0",
                 GenericButton,
-                43,
+                37,
                 self.button_action_set_prl_length,
                 0
             ),
             (
+                "0.5",
+                GenericButton,
+                37,
+                self.button_action_set_prl_length,
+                30
+            ),
+            (
                 "1",
                 GenericButton,
-                43,
+                37,
                 self.button_action_set_prl_length,
                 60
             ),
             (
                 "2",
                 GenericButton,
-                43,
+                37,
                 self.button_action_set_prl_length,
                 120
             ),
             (
                 "3",
                 GenericButton,
-                43,
+                37,
                 self.button_action_set_prl_length,
                 180
             ),
             (
                 "4",
                 GenericButton,
-                43,
+                37,
                 self.button_action_set_prl_length,
                 240
             ),
             (
                 "5",
                 GenericButton,
-                43,
+                37,
                 self.button_action_set_prl_length,
                 300
             ),
             (
                 "10",
                 GenericButton,
-                43,
+                37,
                 self.button_action_set_prl_length,
                 600
+            ),
+            (
+                "Dots",
+                ClickableButton,
+                72,
+                self.button_action_toggle_trails_line,
+                None
             ),
         ]
 
@@ -294,6 +322,9 @@ class MainMenu:
 
     def set_window_button_selected(self, window_name: str, selected: bool):
         self.window_buttons[window_name].selected = selected
+
+    def button_action_toggle_qdm(self, args=None):
+        self.toggle_qdm_callback(self.window_buttons["QDM"].selected)
 
     def button_action_set_prl_length(self, amount: int = 0):
         self.set_prl_length_callback(amount)

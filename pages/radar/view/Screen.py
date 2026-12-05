@@ -23,6 +23,7 @@ class Screen:
         self.drawer = Drawer(self.surface, self.root_directory, self.camera)
         self.main_menu = main_menu
         self.windows = []
+        self.qdm_tool = None
         self.cam_offset_x = 0
         self.cam_offset_y = 0
 
@@ -59,7 +60,16 @@ class Screen:
             self.drawer.draw_acft(acft, acft_handler.trails_enabled)
 
     def draw_qdm(self):
-        pass
+        if self.qdm_tool is not None:
+            self.qdm_tool.update_preview(self.get_mouse_world_position())
+            self.qdm_tool.draw(self.surface, self.camera, self.drawer.font)
+
+    def get_mouse_world_position(self) -> tuple[float, float]:
+        mouse_x, mouse_y = pygame.mouse.get_pos()
+        return (
+            (mouse_x + self.camera.cam_offset_x) / self.camera.zoom,
+            -(mouse_y + self.camera.cam_offset_y) / self.camera.zoom,
+        )
 
     def draw_menus(self):
         self.draw_main_menu()
