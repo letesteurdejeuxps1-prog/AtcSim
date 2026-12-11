@@ -19,6 +19,7 @@ class MainMenu:
             open_bright_callback,
             toggle_qdm_callback,
             open_info_callback,
+            open_conditional_callback,
     ):
         self.set_prl_length_callback = set_prl_length_callback
         self.set_label_mode_callback = set_label_mode_callback
@@ -29,6 +30,7 @@ class MainMenu:
         self.open_bright_callback = open_bright_callback
         self.toggle_qdm_callback = toggle_qdm_callback
         self.open_info_callback = open_info_callback
+        self.open_conditional_callback = open_conditional_callback
         self.window_buttons = {}
         # Positions
         self.pos_x = 0
@@ -86,7 +88,7 @@ class MainMenu:
             }.get(txt, False)
 
             self.button_list.append(button)
-            if txt in ("Aircraft", "CMD", "INFO", "BRIGHT", "QDM"):
+            if txt in ("Aircraft", "CMD", "COND", "INFO", "BRIGHT", "QDM"):
                 self.window_buttons[txt] = button
             button_x_pos += button.width + self.padding_right
 
@@ -96,7 +98,7 @@ class MainMenu:
         x = 10
         groups = (
             {"A", "S", "V"},
-            {"Aircraft", "Meteo", "CMD", "INFO"},
+            {"Aircraft", "Meteo", "CMD", "COND", "INFO"},
             {"BRIGHT", "QDM"},
             {"0", "0.5", "1", "2", "3", "4", "5", "10", "Dots"},
         )
@@ -228,6 +230,13 @@ class MainMenu:
                 "INFO"
             ),
             (
+                "COND",
+                ClickableButton,
+                42,
+                self.button_action_toggle_window,
+                "COND"
+            ),
+            (
                 "BRIGHT",
                 ClickableButton,
                 50,
@@ -327,6 +336,8 @@ class MainMenu:
             if window_name == "CMD"
             else self.open_info_callback
             if window_name == "INFO"
+            else self.open_conditional_callback
+            if window_name == "COND"
             else self.open_bright_callback
         )
         callback(button.selected)

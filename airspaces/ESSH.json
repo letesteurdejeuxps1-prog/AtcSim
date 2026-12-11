@@ -38,6 +38,7 @@
   },
   "areas": {
     "area_1": {
+      "type": "polygon",
       "coord": [
         "58°24'45''N|15°24'00''E",
         "58°33'30''N|15°59'45''E",
@@ -49,6 +50,7 @@
       "highest_alt": "20000"
     },
     "area_2": {
+      "type": "polygon",
       "coord": [
         "58°24'45''N|15°24'00''E",
         "58°23'30''N|16°27'00''E",
@@ -63,6 +65,7 @@
       "highest_alt": "20000"
     },
     "area_3": {
+      "type": "polygon",
       "coord": [
         "58°13'30''N|15°16'30''E",
         "58°09'55''N|16°29'00''E",
@@ -77,6 +80,7 @@
       "highest_alt": "20000"
     },
     "area_4": {
+      "type": "polygon",
       "coord": [
         "57°58'15''N|16°43'00''E",
         "57°53'00''N|17°22'00''E",
@@ -89,6 +93,7 @@
       "highest_alt": "20000"
     },
     "area_5": {
+      "type": "polygon",
       "coord": [
         "57°50'30''N|14°25'30''E",
         "57°50'45''N|15°01'30''E",
@@ -103,6 +108,7 @@
       "highest_alt": "20000"
     },
     "area_6": {
+      "type": "polygon",
       "coord": [
         "57°46'00''N|15°00'50''E",
         "57°31'30''N|15°51'30''E",
@@ -116,6 +122,7 @@
       "highest_alt": "20000"
     },
     "area_7": {
+      "type": "polygon",
       "coord": [
         "57°46'00''N|16°35'00''E",
         "57°43'00''N|17°12'30''E",
@@ -129,10 +136,23 @@
       "highest_alt": "20000"
     }
   },
+  "restricted_ares": [
+    {
+      "name": "R29",
+      "type": "circle",
+      "center": "58°09'19''N|16°16'59''E",
+      "radius": "5",
+      "limit_low": "0",
+      "limit_high": "9500",
+      "lowest_alt": "0",
+      "highest_alt": "10000"
+    }
+  ],
   "aerodromes": [
     {
       "name": "Horn",
       "ICAO": "ESHH",
+      "type": "polygon",
       "ctr": [
         "57°58'14''N|15°56'00''E",
         "57°54'44''N|16°15'25''E",
@@ -152,13 +172,13 @@
           "threshold_2": "57°52'10''N|15°59'14''E",
           "magnetic_heading_1": "090",
           "magnetic_heading_2": "270",
-          "length": "3000"
         }
       ]
     },
     {
       "name": "Malma",
       "ICAO": "ESMS",
+      "type": "polygon",
       "ctr": [
         "58°13'38''N|15°41'33''E",
         "58°11'12''N|15°49'34''E",
@@ -178,7 +198,6 @@
           "threshold_2": "58°04'19''N|15°36'51''E",
           "magnetic_heading_1": "030",
           "magnetic_heading_2": "210",
-          "length": "2500"
         }
       ]
     }

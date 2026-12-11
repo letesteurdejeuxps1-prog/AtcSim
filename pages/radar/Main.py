@@ -7,12 +7,14 @@ from pages.radar.EventHandler import EventHandler
 from pages.radar.data.aircraft_data.AircraftHandler import AircraftHandler
 from pages.radar.data.Airspace import Airspace
 from pages.radar.helpers.Test import Test
+from pages.radar.helpers.command_helper import apply_commands
 from pages.radar.view.Camera import Camera
 from pages.radar.view.QDM import QDMTool
 from pages.radar.view.Screen import Screen
 from pages.radar.view.menus.AircraftWindow import AircraftWindow
 from pages.radar.view.menus.BrightWindow import BrightWindow
 from pages.radar.view.menus.CommandWindow import CommandWindow
+from pages.radar.view.menus.ConditionalClearanceWindow import ConditionalClearanceWindow
 from pages.radar.view.menus.InfoWindow import InfoWindow
 from pages.radar.view.menus.MeteoWindow import MeteoWindow
 from pages.radar.view.menus.MainMenu import MainMenu
@@ -70,9 +72,15 @@ class Main:
             190,
             lambda: self.aircraft_window.aircraft,
             set(),
+            lambda: self.simulation_time_seconds,
         )
         self.bright_window = BrightWindow(1040, 60)
         self.info_window = InfoWindow(500, 450)
+        self.conditional_window = ConditionalClearanceWindow(
+            520,
+            550,
+            lambda: self.aircraft_window.aircraft,
+        )
         # TODO Remove next line after debug
         self.testing_object = Test()
         self.main_menu = MainMenu(
@@ -86,6 +94,7 @@ class Main:
             self.open_bright_window,
             self.qdm_tool.set_button_selected,
             self.open_info_window,
+            self.open_conditional_window,
         )
         self.aircraft_window.visibility_changed_callback = (
             lambda visible: self.main_menu.set_window_button_selected("Aircraft", visible)
@@ -99,12 +108,16 @@ class Main:
         self.info_window.visibility_changed_callback = (
             lambda visible: self.main_menu.set_window_button_selected("INFO", visible)
         )
+        self.conditional_window.visibility_changed_callback = (
+            lambda visible: self.main_menu.set_window_button_selected("COND", visible)
+        )
         self.screen = Screen(self.main_surface, self.root_directory, self.camera, self.variables, self.main_menu)
         self.screen.add_window(self.aircraft_window)
         self.screen.add_window(self.meteo_window)
         self.screen.add_window(self.command_window)
         self.screen.add_window(self.bright_window)
         self.screen.add_window(self.info_window)
+        self.screen.add_window(self.conditional_window)
         self.screen.qdm_tool = self.qdm_tool
         self.screen.drawer.clock_seconds = self.simulation_time_seconds
 
@@ -149,6 +162,12 @@ class Main:
             self.info_window.open()
         else:
             self.info_window.close()
+
+    def open_conditional_window(self, visible: bool = True):
+        if visible:
+            self.conditional_window.open()
+        else:
+            self.conditional_window.close()
 
     def init(self):
         pygame.display.set_caption(self.variables.game_caption)
@@ -201,7 +220,10 @@ class Main:
                 self.event_handler.handle_event(event)
 
             radar_elapsed_time = self.get_radar_update_elapsed_time()
-            self.aircraft_handler.update(radar_elapsed_time)
+            self.aircraft_handler.update(
+                radar_elapsed_time,
+                self.simulation_time_seconds,
+            )
             for aircraft in self.aircraft_handler.aircraft_list:
                 aircraft.bright = self.bright_window.is_aircraft_bright(aircraft)
 

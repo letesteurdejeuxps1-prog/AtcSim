@@ -10,13 +10,18 @@ class AircraftHandler:
         self.aircraft_list: list[Aircraft] = []
         self.navigation_points: dict[str, tuple[float, float]] = {}
 
-    def update(self, radar_elapsed_time):
+    def update(self, radar_elapsed_time, simulation_time_seconds: float = 0):
         if radar_elapsed_time is None:
             return
 
         for aircraft in self.aircraft_list:
+            previous_altitude = aircraft.altitude_act
             aircraft.configure_route(self.navigation_points)
             aircraft.update_acft(radar_elapsed_time)
+            aircraft.check_conditional_clearances(
+                previous_altitude,
+                simulation_time_seconds,
+            )
 
     def set_navigation_points(self, points: dict[str, tuple[float, float]]):
         self.navigation_points = points

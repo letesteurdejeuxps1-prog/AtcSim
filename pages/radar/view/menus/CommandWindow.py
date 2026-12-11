@@ -4,7 +4,9 @@ from typing import Callable
 import pygame
 
 from pages.radar.data.aircraft_data.Aircraft import Aircraft
+from pages.radar.data.aircraft_data.ConditionalClearance import ConditionalClearance
 from pages.radar.helpers.level_helper import parse_level_input
+from pages.radar.helpers.command_helper import apply_commands
 from pages.radar.view.menus.GenericWindow import GenericWindow
 
 
@@ -18,11 +20,13 @@ class CommandWindow(GenericWindow):
             width: int,
             height: int,
             get_selected_aircraft: Callable[[], Aircraft | None],
-            navigation_points: set[str]
+            navigation_points: set[str],
+            get_simulation_time: Callable[[], float] | None = None,
     ):
         super().__init__(pos_x, pos_y, width, height, "Commands")
         self.visible = False
         self.get_selected_aircraft = get_selected_aircraft
+        self.get_simulation_time = get_simulation_time or (lambda: 9 * 60 * 60)
         self.navigation_points = {point.upper() for point in navigation_points}
         self.command_text = ""
         self.cursor = 0
@@ -163,6 +167,8 @@ class CommandWindow(GenericWindow):
             if self.cursor == 0 or self.command_text[self.cursor - 1].isspace():
                 self.insert_text(arrow)
                 self.suppress_text_input = digit
+        elif event.key == pygame.K_KP5 and self.handle_conditional_key():
+            self.suppress_text_input = "5"
         elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
             if self.execute_command():
                 self.command_text = ""
@@ -206,6 +212,40 @@ class CommandWindow(GenericWindow):
         )
         self.cursor += len(text)
         self.error_message = ""
+
+    def handle_conditional_key(self) -> bool:
+        token_start = self.command_text.rfind(" ", 0, self.cursor) + 1
+        token_end = self.command_text.find(" ", self.cursor)
+        if token_end < 0:
+            token_end = len(self.command_text)
+        token = self.command_text[token_start:token_end]
+
+        if self.cursor == token_start:
+            self.insert_text("@")
+            return True
+
+        if not token.startswith("@") or self.cursor != token_end or token.startswith("@T"):
+            return False
+
+        aircraft = self.get_selected_aircraft()
+        if aircraft is None:
+            return False
+        route_points = aircraft.nav_waypoint_names or aircraft.route.split()
+        if not route_points:
+            return True
+
+        names = [name.upper() for name in route_points]
+        current = token[1:].upper()
+        next_index = (names.index(current) + 1) % len(names) if current in names else 0
+        replacement = f"@{route_points[next_index].upper()}"
+        self.command_text = (
+            self.command_text[:token_start]
+            + replacement
+            + self.command_text[token_end:]
+        )
+        self.cursor = token_start + len(replacement)
+        self.error_message = ""
+        return True
 
     def get_cursor_at(self, mouse_x: int) -> int:
         font = pygame.font.SysFont("consolas", 14)
@@ -282,44 +322,63 @@ class CommandWindow(GenericWindow):
             return False
 
         try:
-            commands = [
-                self.parse_command(command)
-                for command in self.command_text.split()
-            ]
-            if not commands:
+            tokens = self.command_text.split()
+            if not tokens:
                 raise ValueError("Enter a command")
+            if tokens[0].startswith("@"):
+                clearance = self.parse_conditional_clearance(tokens)
+                aircraft.conditional_clearances.append(clearance)
+                self.error_message = ""
+                return True
+            commands = [self.parse_command(command) for command in tokens]
         except ValueError as error:
             self.error_message = str(error)
             return False
 
-        for command, value, extra in commands:
-            if command in ("right", "left", "heading"):
-                aircraft.heading_req = int(value)
-                aircraft.nav_mode = "HDG"
-                aircraft.requested_turn_direction = {
-                    "right": "right",
-                    "left": "left",
-                    "heading": "shortest_right_tie",
-                }[command]
-                if extra is not None:
-                    aircraft.rate_of_turn_req = extra / 60
-            elif command in ("altitude", "descend"):
-                aircraft.altitude_req = parse_level_input(value)
-                if extra is not None:
-                    aircraft.rate_of_climb_req = extra * 100
-                    aircraft.fixed_vertical_speed = True
-            elif command == "speed":
-                aircraft.ias_req = int(value)
-            elif command == "direct":
-                route = aircraft.route.split()
-                point = value.upper()
-                route_index = next(
-                    (index for index, name in enumerate(route) if name.upper() == point),
-                    None,
-                )
-                aircraft.route = " ".join(route[route_index:] if route_index is not None else [point])
-                aircraft.nav_route_signature = ""
-                aircraft.nav_mode = "NAV"
+        apply_commands(aircraft, commands)
 
         self.error_message = ""
         return True
+
+    def parse_conditional_clearance(self, tokens: list[str]) -> ConditionalClearance:
+        trigger = tokens[0].upper()
+        action_tokens = tokens[1:]
+        if action_tokens and action_tokens[0] == "=>":
+            action_tokens = action_tokens[1:]
+        if not action_tokens or "=>" in action_tokens:
+            raise ValueError("Conditional clearance needs commands after its trigger")
+
+        time_match = re.fullmatch(r"@T([0-9]{4})", trigger)
+        level_match = re.fullmatch(r"@L([0-9]+)", trigger)
+        if time_match is not None:
+            time_text = time_match.group(1)
+            if int(time_text[:2]) > 23 or int(time_text[2:]) > 59:
+                raise ValueError(f"Invalid conditional time: {trigger}")
+            hour, minute = int(time_text[:2]), int(time_text[2:])
+            time_of_day = hour * 3600 + minute * 60
+            now = self.get_simulation_time()
+            day_start = int(now // (24 * 3600)) * 24 * 3600
+            trigger_time = day_start + time_of_day
+            if trigger_time < now:
+                trigger_time += 24 * 3600
+            trigger_type = "time"
+            trigger_value: str | int = trigger_time
+        elif level_match is not None:
+            level_text = level_match.group(1)
+            trigger_type = "level"
+            trigger_value = parse_level_input(level_text)
+        else:
+            point = trigger[1:]
+            if not point or point not in self.navigation_points:
+                raise ValueError(f"Unknown conditional route point: {point}")
+            trigger_type = "route"
+            trigger_value = point
+
+        commands = [self.parse_command(command) for command in action_tokens]
+        return ConditionalClearance(
+            trigger_type,
+            trigger_value,
+            trigger,
+            commands,
+            " ".join(action_tokens),
+        )

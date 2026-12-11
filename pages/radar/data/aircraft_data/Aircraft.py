@@ -1,6 +1,7 @@
 import math
 
 from pages.radar.data.aircraft_data.Label import Label
+from pages.radar.data.aircraft_data.ConditionalClearance import ConditionalClearance
 from pages.radar.helpers.math_helper import get_cos_angle, get_rad_angle, get_sin_angle
 
 
@@ -59,6 +60,8 @@ class Aircraft:
         self.nav_waypoint_names: list[str] = []
         self.nav_route_signature = ""
         self.nav_route_index = 0
+        self.reached_waypoints: list[str] = []
+        self.conditional_clearances: list[ConditionalClearance] = []
         self.selected = False
         self.bright = False
         self.show_route = False
@@ -74,6 +77,7 @@ class Aircraft:
 
     def update_acft(self, elapsed_time_ms: int):
         elapsed_time = elapsed_time_ms / 1000
+        self.reached_waypoints = []
         self.update_speed()
         self.update_level(elapsed_time)
         self.update_heading(elapsed_time)
@@ -165,11 +169,39 @@ class Aircraft:
         if not self.nav_waypoint_names:
             return
 
+        self.reached_waypoints.append(self.nav_waypoint_names[0].upper())
         self.nav_waypoint_names.pop(0)
         self.nav_waypoints.pop(0)
         self.route = " ".join(self.nav_waypoint_names)
         self.nav_route_signature = self.route
         self.nav_route_index = 0
+
+    def check_conditional_clearances(
+        self,
+        previous_altitude: int,
+        current_time_seconds: float,
+    ):
+        from pages.radar.helpers.command_helper import apply_commands
+
+        for clearance in self.conditional_clearances:
+            if clearance.fired:
+                continue
+            triggered = False
+            if clearance.trigger_type == "route":
+                triggered = str(clearance.trigger_value).upper() in self.reached_waypoints
+            elif clearance.trigger_type == "level":
+                target_altitude = int(clearance.trigger_value)
+                triggered = (
+                    min(previous_altitude, self.altitude_act)
+                    <= target_altitude
+                    <= max(previous_altitude, self.altitude_act)
+                )
+            elif clearance.trigger_type == "time":
+                triggered = current_time_seconds >= float(clearance.trigger_value)
+
+            if triggered:
+                apply_commands(self, clearance.commands)
+                clearance.fired = True
 
     def move(self, elapsed_time: int | float):
         next_x, next_y = self.next_pos(elapsed_time)

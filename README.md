@@ -48,3 +48,9 @@ point commands select NAV. Pressing Enter ends input focus. Turn-rate values in
 the aircraft window are shown in degrees per minute; command turn rates use the
 same unit. Selecting an aircraft while CMD is open clears and focuses the
 command input for the next instruction.
+
+Conditional clearances can be entered in CMD with `@L100 *360` (at FL100),
+`@ANDIE /250` (at route point ANDIE), or `@T0925 => *180` (at 09:25).
+Numpad 5 inserts `@`; pressing it again cycles through the selected aircraft's
+route points. The **COND** window lists pending and executed clearances for the
+selected aircraft; use the mouse wheel to browse longer lists.
