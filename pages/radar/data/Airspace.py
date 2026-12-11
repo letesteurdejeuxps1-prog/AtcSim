@@ -19,7 +19,8 @@ class Airspace:
 
         self.points = []
         self.areas = []
-        self.aerodrome = []
+        self.aerodromes = []
+        self.aerodrome = self.aerodromes
 
     def load(self, airspace_file_path: str):
 
@@ -97,34 +98,101 @@ class Airspace:
         # AREAS
         # --------------------------------------------------
 
-        self.areas = []
+        self.areas = [
+            self.load_area(name, area, "area")
+            for name, area in data.get("areas", {}).items()
+        ]
+        restricted_areas = data.get(
+            "restricted_areas",
+            data.get("restricted_ares", []),
+        )
+        self.areas.extend(
+            self.load_area(
+                area.get("name", f"Restricted {index + 1}"),
+                area,
+                "restricted",
+            )
+            for index, area in enumerate(restricted_areas)
+        )
 
-        for area_name, area in data["areas"].items():
+        self.aerodromes = []
+        for aerodrome_data in data.get("aerodromes", []):
+            ctr_data = {
+                **aerodrome_data,
+                "coord": aerodrome_data.get("ctr", aerodrome_data.get("coord", [])),
+            }
+            ctr = self.load_area(
+                aerodrome_data.get("name", aerodrome_data.get("ICAO", "CTR")),
+                ctr_data,
+                "ctr",
+            )
+            runways = []
+            for runway in aerodrome_data.get("rwy", []):
+                threshold_1 = self.convert_coordinate(runway["threshold_1"])
+                threshold_2 = self.convert_coordinate(runway["threshold_2"])
+                runways.append({
+                    **runway,
+                    "threshold_1_converted": threshold_1,
+                    "threshold_2_converted": threshold_2,
+                })
+            self.aerodromes.append({
+                "name": aerodrome_data.get("name", ""),
+                "icao": aerodrome_data.get("ICAO", ""),
+                "ctr": ctr,
+                "runways": runways,
+            })
+        self.aerodrome = self.aerodromes
 
-            coordinates = []
+    def convert_coordinate(self, coordinate: str) -> tuple[float, float]:
+        lon, lat = convert_lat_and_long_to_radar(coordinate)
+        return lat_long_to_local(
+            lat,
+            lon,
+            self.origin_lat,
+            self.origin_lon,
+        )
 
-            for raw_coord in area["coord"]:
-
-                lon, lat = convert_lat_and_long_to_radar(
-                    raw_coord
-                )
-
-                x, y = lat_long_to_local(
-                    lat,
-                    lon,
-                    self.origin_lat,
-                    self.origin_lon
-                )
-
-                coordinates.append((x, y))
-
-            new_area = Area(
-                area["coord"],
-                coordinates,
-                area.get("limit_low"),
-                area.get("limit_high"),
-                area.get("highest_alt"),
-                area.get("lowest_alt")
+    def load_area(self, name: str, data: dict, category: str) -> Area:
+        area_type = str(data.get("type", "polygon")).lower()
+        if area_type == "circle":
+            center_raw = data.get("center")
+            if not center_raw:
+                raise ValueError(f"Circle area '{name}' is missing its center")
+            radius = float(data["radius"])
+            if radius <= 0:
+                raise ValueError(f"Circle area '{name}' radius must be positive")
+            return Area(
+                name=name,
+                area_type=area_type,
+                center_raw=center_raw,
+                center_converted=self.convert_coordinate(center_raw),
+                radius=radius,
+                limit_low=data.get("limit_low"),
+                limit_high=data.get("limit_high"),
+                highest_alt=data.get("highest_alt"),
+                lowest_alt=data.get("lowest_alt"),
+                category=category,
             )
 
-            self.areas.append(new_area)
+        if area_type != "polygon":
+            raise ValueError(
+                f"Unsupported geometry '{area_type}' for airspace area '{name}'"
+            )
+
+        raw_coordinates = data.get("coord", [])
+        if len(raw_coordinates) < 3:
+            raise ValueError(f"Polygon area '{name}' needs at least three coordinates")
+        return Area(
+            name=name,
+            area_type=area_type,
+            coordinates_raw=raw_coordinates,
+            coordinates_converted=[
+                self.convert_coordinate(coordinate)
+                for coordinate in raw_coordinates
+            ],
+            limit_low=data.get("limit_low"),
+            limit_high=data.get("limit_high"),
+            highest_alt=data.get("highest_alt"),
+            lowest_alt=data.get("lowest_alt"),
+            category=category,
+        )

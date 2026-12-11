@@ -103,27 +103,103 @@ class Drawer:
             border_width
         )
 
-    def draw_area(self, coords):
+    def draw_area(self, area):
+        color = {
+            "restricted": (255, 60, 60),
+            "ctr": (100, 180, 255),
+        }.get(area.category, (155, 155, 155))
 
-        if len(coords) < 2:
+        if area.type == "circle" and area.center_converted is not None:
+            center = self.world_to_screen(area.center_converted)
+            radius = max(1, round(area.radius * self.camera.zoom))
+            pygame.draw.circle(
+                self.surface,
+                color,
+                center,
+                radius,
+                2,
+            )
+            self.draw_area_label(area, center, color)
             return
 
-        for start, end in zip(coords, coords[1:]):
-            self.draw_line_radar(
-                start[0],
-                start[1],
-                end[0],
-                end[1],
-                (155, 155, 155)
+        coordinates = area.coordinates_converted
+        if len(coordinates) < 2:
+            return
+        screen_coordinates = [self.world_to_screen(point) for point in coordinates]
+        pygame.draw.lines(self.surface, color, True, screen_coordinates, 2)
+        if area.category == "restricted":
+            center = (
+                round(sum(point[0] for point in screen_coordinates) / len(screen_coordinates)),
+                round(sum(point[1] for point in screen_coordinates) / len(screen_coordinates)),
             )
+            self.draw_area_label(area, center, color)
 
-        self.draw_line_radar(
-            coords[-1][0],
-            coords[-1][1],
-            coords[0][0],
-            coords[0][1],
-            (155, 155, 155)
+    def world_to_screen(self, position: tuple[float, float]) -> tuple[int, int]:
+        return (
+            round(world_to_screen_x(position[0], self.camera.cam_offset_x, self.camera.zoom)),
+            round(world_to_screen_y(position[1], self.camera.cam_offset_y, self.camera.zoom)),
         )
+
+    def draw_area_label(self, area, center: tuple[int, int], color):
+        if area.limit_high is None and area.limit_low is None:
+            return
+
+        upper = self.format_airspace_level(area.limit_high)
+        lower = self.format_airspace_level(area.limit_low)
+        upper_surface = self.font.render(upper, True, color) if upper else None
+        lower_surface = self.font.render(lower, True, color) if lower else None
+        text_width = max(
+            upper_surface.get_width() if upper_surface else 0,
+            lower_surface.get_width() if lower_surface else 0,
+        )
+        line_width = max(28, text_width + 8)
+        left, right = center[0] - line_width // 2, center[0] + line_width // 2
+        top = center[1] - (self.font_size + 5)
+        bottom = center[1] + self.font_size + 5
+        pygame.draw.line(self.surface, color, (left, top), (right, top), 2)
+        pygame.draw.line(self.surface, color, (left, bottom), (right, bottom), 2)
+        if upper_surface:
+            self.surface.blit(upper_surface, upper_surface.get_rect(center=(center[0], center[1] - 8)))
+        if lower_surface:
+            self.surface.blit(lower_surface, lower_surface.get_rect(center=(center[0], center[1] + 8)))
+
+    @staticmethod
+    def format_airspace_level(altitude: int | None) -> str:
+        if altitude is None:
+            return ""
+        if altitude == 0:
+            return "GND"
+        if altitude >= TRANSITION_LEVEL_FL * 100:
+            return f"FL{altitude // 100:02d}"
+        return f"{altitude} ft"
+
+    def draw_aerodrome(self, aerodrome: dict):
+        ctr = aerodrome["ctr"]
+        if ctr.coordinates_converted:
+            center = (
+                sum(point[0] for point in ctr.coordinates_converted) / len(ctr.coordinates_converted),
+                sum(point[1] for point in ctr.coordinates_converted) / len(ctr.coordinates_converted),
+            )
+            screen_center = self.world_to_screen(center)
+            label = aerodrome["icao"] or aerodrome["name"]
+            text = self.font.render(label, True, (100, 180, 255))
+            self.surface.blit(text, text.get_rect(center=screen_center))
+
+        for runway in aerodrome["runways"]:
+            start = runway["threshold_1_converted"]
+            end = runway["threshold_2_converted"]
+            self.draw_line_radar(*start, *end, (230, 230, 230), 3)
+            for name, threshold in (
+                (runway.get("name_1", ""), start),
+                (runway.get("name_2", ""), end),
+            ):
+                if name:
+                    screen_position = self.world_to_screen(threshold)
+                    text = self.font.render(name, True, (230, 230, 230))
+                    self.surface.blit(
+                        text,
+                        text.get_rect(center=(screen_position[0], screen_position[1] - 10)),
+                    )
 
     def draw_acft(self, acft: Aircraft, show_history: bool = True):
         if show_history:

@@ -29,7 +29,7 @@ class Screen:
 
     def update(self, asp: Airspace, acft_handler: AircraftHandler):
         self.draw_airspace(asp)
-        self.draw_aerodromes()
+        self.draw_aerodromes(asp)
         self.draw_acft(acft_handler)
         self.draw_qdm()
         self.draw_menus()
@@ -45,13 +45,15 @@ class Screen:
 
     def draw_airspace(self, asp: Airspace):
         for area in asp.areas:
-            self.drawer.draw_area(area.coordinates_converted)
+            self.drawer.draw_area(area)
         
         for point in asp.points:
             self.drawer.draw_icon_radar(point, True)
 
-    def draw_aerodromes(self):
-        pass
+    def draw_aerodromes(self, airspace: Airspace):
+        for aerodrome in airspace.aerodromes:
+            self.drawer.draw_area(aerodrome["ctr"])
+            self.drawer.draw_aerodrome(aerodrome)
 
     def draw_acft(self, acft_handler: AircraftHandler):
         mode_to_display_in_label = acft_handler.get_label_info()
