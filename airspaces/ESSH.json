@@ -151,7 +151,8 @@
           "threshold_1": "57°52'10''N|15°56'08''E",
           "threshold_2": "57°52'10''N|15°59'14''E",
           "magnetic_heading_1": "090",
-          "magnetic_heading_2": "270"
+          "magnetic_heading_2": "270",
+          "length": "3000"
         }
       ]
     },
@@ -176,7 +177,8 @@
           "threshold_1": "58°03'09''N|15°35'35''E",
           "threshold_2": "58°04'19''N|15°36'51''E",
           "magnetic_heading_1": "030",
-          "magnetic_heading_2": "210"
+          "magnetic_heading_2": "210",
+          "length": "2500"
         }
       ]
     }
