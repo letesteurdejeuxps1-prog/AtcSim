@@ -23,6 +23,10 @@ class AircraftHandler:
                 simulation_time_seconds,
             )
 
+    def advance_command_queues(self, elapsed_time: float):
+        for aircraft in self.aircraft_list:
+            aircraft.advance_command_queue(elapsed_time)
+
     def set_navigation_points(self, points: dict[str, tuple[float, float]]):
         self.navigation_points = points
         for aircraft in self.aircraft_list:

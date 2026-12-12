@@ -109,6 +109,11 @@ class Variables:
     aircraft_initial_acceleration_gradient: int = 0
     label_speed_unit: str = "Kts"
     label_vertical_speed_unit: str = "ft/min"
+    label_velocity_separator: str = " | "
+
+    # Random pilot-response delay applied to each queued command, in seconds.
+    pilot_command_delay_min_seconds: float = 0.5
+    pilot_command_delay_max_seconds: float = 3.0
 
     # Wind direction is meteorological "from" direction, clockwise from north.
     # The wind vector is applied to aircraft movement and ground-speed display.

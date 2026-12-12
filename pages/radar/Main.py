@@ -244,6 +244,9 @@ class Main:
             self.simulation_time_seconds += (
                 elapsed_frame_ms / Variables.milliseconds_per_second
             )
+            self.aircraft_handler.advance_command_queues(
+                elapsed_frame_ms / Variables.milliseconds_per_second
+            )
             self.screen.drawer.clock_seconds = self.simulation_time_seconds
 
         pygame.quit()

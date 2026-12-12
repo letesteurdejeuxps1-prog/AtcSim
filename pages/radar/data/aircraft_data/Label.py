@@ -121,22 +121,36 @@ class Label:
                 ("gs", f"{round(aircraft.gs)} {Variables.label_speed_unit}"),
             ]
             if aircraft.fixed_vertical_speed and aircraft.rate_of_climb_req != 0:
-                velocity_data.append(
-                    (
-                        "req_vertical_speed",
-                        f"{aircraft.rate_of_climb_req} "
-                        f"{Variables.label_vertical_speed_unit}",
-                    )
+                requested_vertical_speed = (
+                    "req_vertical_speed",
+                    f"{aircraft.rate_of_climb_req} "
+                    f"{Variables.label_vertical_speed_unit}",
                 )
+            else:
+                requested_vertical_speed = None
             actual_vertical_speed = round(aircraft.rate_of_climb_act)
             if actual_vertical_speed != 0:
-                velocity_data.append(
-                    (
-                        "act_vertical_speed",
-                        f"{actual_vertical_speed} "
-                        f"{Variables.label_vertical_speed_unit}",
-                    )
+                actual_vertical_speed_field = (
+                    "act_vertical_speed",
+                    f"{actual_vertical_speed} "
+                    f"{Variables.label_vertical_speed_unit}",
                 )
+            else:
+                actual_vertical_speed_field = None
+
+            vertical_speed_fields = [
+                field
+                for field in (
+                    requested_vertical_speed,
+                    actual_vertical_speed_field,
+                )
+                if field is not None
+            ]
+            if vertical_speed_fields:
+                velocity_data.append(
+                    ("velocity_separator", Variables.label_velocity_separator)
+                )
+                velocity_data.extend(vertical_speed_fields)
         else:
             velocity_data = [
                 ("gs", ''),

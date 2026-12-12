@@ -1,4 +1,5 @@
 import math
+import random
 
 from pages.Variables import Variables
 from pages.radar.data.aircraft_data.Label import Label
@@ -66,6 +67,9 @@ class Aircraft:
         self.bright = False
         self.show_route = False
         self.history_positions: list[tuple[float, float]] = []
+        self.pending_commands: list[
+            tuple[float, tuple[str, str, int | None]]
+        ] = []
 
         # Draw values
         self.prl_length_in_sec = Variables.default_prl_length_seconds
@@ -89,6 +93,29 @@ class Aircraft:
         self.history_positions.append((self.pos_x, self.pos_y))
         if len(self.history_positions) > self.max_history_dots:
             del self.history_positions[:-self.max_history_dots]
+
+    def queue_commands(self, commands: list[tuple[str, str, int | None]]):
+        for command in commands:
+            delay = random.uniform(
+                Variables.pilot_command_delay_min_seconds,
+                Variables.pilot_command_delay_max_seconds,
+            )
+            self.pending_commands.append((delay, command))
+
+    def advance_command_queue(self, elapsed_time: float):
+        from pages.radar.helpers.command_helper import apply_commands
+
+        remaining_time = max(0.0, elapsed_time)
+        while self.pending_commands:
+            delay, command = self.pending_commands[0]
+            unelapsed_delay = delay - remaining_time
+            if unelapsed_delay > 1e-9:
+                self.pending_commands[0] = (delay - remaining_time, command)
+                return
+
+            remaining_time = max(0.0, remaining_time - delay)
+            self.pending_commands.pop(0)
+            apply_commands(self, [command])
 
     def update_speed(self, elapsed_time: int | float):
         requested_speed = max(0.0, float(self.ias_req))
@@ -316,8 +343,6 @@ class Aircraft:
         previous_altitude: int,
         current_time_seconds: float,
     ):
-        from pages.radar.helpers.command_helper import apply_commands
-
         for clearance in self.conditional_clearances:
             if clearance.fired:
                 continue
@@ -335,7 +360,7 @@ class Aircraft:
                 triggered = current_time_seconds >= float(clearance.trigger_value)
 
             if triggered:
-                apply_commands(self, clearance.commands)
+                self.queue_commands(clearance.commands)
                 clearance.fired = True
 
     def move(self, elapsed_time: int | float):

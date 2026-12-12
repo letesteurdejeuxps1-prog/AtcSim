@@ -7,7 +7,6 @@ from pages.Variables import Variables
 from pages.radar.data.aircraft_data.Aircraft import Aircraft
 from pages.radar.data.aircraft_data.ConditionalClearance import ConditionalClearance
 from pages.radar.helpers.level_helper import parse_level_input
-from pages.radar.helpers.command_helper import apply_commands
 from pages.radar.view.menus.GenericWindow import GenericWindow
 
 
@@ -388,7 +387,7 @@ class CommandWindow(GenericWindow):
             self.error_message = str(error)
             return False
 
-        apply_commands(aircraft, commands)
+        aircraft.queue_commands(commands)
 
         self.error_message = ""
         return True
