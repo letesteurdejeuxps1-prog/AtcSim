@@ -1,4 +1,5 @@
 from pages.radar.view.menus.GenericButton import GenericButton
+from pages.Variables import Variables
 
 
 class ClickableButton(GenericButton):
@@ -26,9 +27,9 @@ class ClickableButton(GenericButton):
         self.selected = False
 
         # Selected colors
-        self.selected_bg_color = (60, 120, 60)
-        self.selected_hover_bg_color = (80, 150, 80)
-        self.selected_pressed_bg_color = (40, 90, 40)
+        self.selected_bg_color = Variables.button_selected_background
+        self.selected_hover_bg_color = Variables.button_selected_hover_background
+        self.selected_pressed_bg_color = Variables.button_selected_pressed_background
 
     def click(self):
         self.selected = not self.selected

@@ -1,5 +1,6 @@
 import pygame
 
+from pages.Variables import Variables
 from pages.radar.data.aircraft_data.Aircraft import Aircraft
 from pages.radar.view.menus.GenericWindow import GenericWindow
 
@@ -10,7 +11,13 @@ class InfoWindow(GenericWindow):
         pos_x: int,
         pos_y: int,
     ):
-        super().__init__(pos_x, pos_y, 500, 90, "Aircraft info")
+        super().__init__(
+            pos_x,
+            pos_y,
+            Variables.info_window_geometry[2],
+            Variables.info_window_geometry[3],
+            Variables.info_window_title,
+        )
         self.visible = False
         self.aircraft: Aircraft | None = None
 
@@ -24,8 +31,15 @@ class InfoWindow(GenericWindow):
         aircraft = self.aircraft
         if aircraft is None:
             surface.blit(
-                font.render("Select an aircraft.", True, (190, 190, 190)),
-                (self.pos_x + 12, self.pos_y + self.title_bar_height + 12),
+                font.render(
+                    Variables.no_aircraft_selected_text,
+                    True,
+                    Variables.color_text_secondary,
+                ),
+                (
+                    self.pos_x + Variables.info_content_left,
+                    self.pos_y + self.title_bar_height + Variables.info_empty_text_y,
+                ),
             )
             return
 
@@ -37,13 +51,13 @@ class InfoWindow(GenericWindow):
             surface,
             font,
             first_line,
-            self.pos_y + self.title_bar_height + 8,
+            self.pos_y + self.title_bar_height + Variables.info_first_line_y,
         )
         self.draw_line(
             surface,
             font,
             f"Route: {aircraft.route}",
-            self.pos_y + self.title_bar_height + 32,
+            self.pos_y + self.title_bar_height + Variables.info_second_line_y,
         )
 
     def draw_line(
@@ -53,11 +67,11 @@ class InfoWindow(GenericWindow):
         text: str,
         y: int,
     ):
-        rendered = font.render(text, True, (255, 255, 255))
+        rendered = font.render(text, True, Variables.color_white)
         content_rect = pygame.Rect(
-            self.pos_x + 12,
+            self.pos_x + Variables.info_content_left,
             y,
-            self.width - 24,
+            self.width - Variables.info_content_right_margin,
             font.get_height(),
         )
         surface.blit(

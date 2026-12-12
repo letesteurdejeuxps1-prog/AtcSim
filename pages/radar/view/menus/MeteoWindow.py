@@ -1,12 +1,18 @@
 import pygame
 
-from pages.radar.helpers.level_helper import TRANSITION_LEVEL_FL
+from pages.Variables import Variables
 from pages.radar.view.menus.GenericWindow import GenericWindow
 
 
 class MeteoWindow(GenericWindow):
     def __init__(self, pos_x: int, pos_y: int):
-        super().__init__(pos_x, pos_y, 300, 150, "Meteo")
+        super().__init__(
+            pos_x,
+            pos_y,
+            Variables.meteo_window_geometry[2],
+            Variables.meteo_window_geometry[3],
+            Variables.meteo_window_title,
+        )
         self.visible = False
 
     def draw(self, surface: pygame.Surface, font: pygame.font.Font):
@@ -15,10 +21,19 @@ class MeteoWindow(GenericWindow):
 
         super().draw(surface, font)
         rows = (
-            ("QNH", "-- hPa"),
-            ("Transition level", f"FL{TRANSITION_LEVEL_FL:03d}"),
+            ("QNH", Variables.qnh_placeholder),
+            ("Transition level", f"FL{Variables.transition_level_fl:03d}"),
         )
         for row, (label, value) in enumerate(rows):
-            y = self.pos_y + self.title_bar_height + 18 + row * 38
-            surface.blit(font.render(label, True, (220, 220, 220)), (self.pos_x + 14, y))
-            surface.blit(font.render(value, True, (255, 255, 255)), (self.pos_x + 170, y))
+            y = (
+                self.pos_y + self.title_bar_height + Variables.meteo_content_top
+                + row * Variables.meteo_row_step
+            )
+            surface.blit(
+                font.render(label, True, Variables.color_text_light),
+                (self.pos_x + Variables.meteo_label_x, y),
+            )
+            surface.blit(
+                font.render(value, True, Variables.color_white),
+                (self.pos_x + Variables.meteo_value_x, y),
+            )

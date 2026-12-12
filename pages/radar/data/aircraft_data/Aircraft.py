@@ -1,5 +1,6 @@
 import math
 
+from pages.Variables import Variables
 from pages.radar.data.aircraft_data.Label import Label
 from pages.radar.data.aircraft_data.ConditionalClearance import ConditionalClearance
 from pages.radar.helpers.math_helper import get_cos_angle, get_rad_angle, get_sin_angle
@@ -8,10 +9,10 @@ from pages.radar.helpers.math_helper import get_cos_angle, get_rad_angle, get_si
 class Aircraft:
 
     # Display values
-    body_width = 10
-    body_height = 10
-    history_dots_radius = 2
-    max_history_dots = 10
+    body_width = Variables.aircraft_body_width
+    body_height = Variables.aircraft_body_height
+    history_dots_radius = Variables.aircraft_history_dot_radius
+    max_history_dots = Variables.aircraft_history_dot_count
 
     # LNAV modes
     NAV_HEADING: int = 0
@@ -20,42 +21,42 @@ class Aircraft:
     def __init__(self):
 
         # Display values
-        self.pos_x = 0
-        self.pos_y = 0
+        self.pos_x = Variables.aircraft_initial_position_x
+        self.pos_y = Variables.aircraft_initial_position_y
 
         # Fixed values
-        self.callsign = ""
-        self.type = ""
-        self.wtc = ""
+        self.callsign = Variables.aircraft_initial_callsign
+        self.type = Variables.aircraft_initial_type
+        self.wtc = Variables.aircraft_initial_wake_category
 
         # Changeable values
-        self.heading_req = 0
-        self.heading_act = 0
+        self.heading_req = Variables.aircraft_initial_heading
+        self.heading_act = Variables.aircraft_initial_heading
         self.requested_turn_direction = "shortest_right_tie"
-        self.squawk = ""
+        self.squawk = Variables.aircraft_initial_squawk
 
-        self.altitude_req = 0
-        self.altitude_act = 0
+        self.altitude_req = Variables.aircraft_initial_altitude_ft
+        self.altitude_act = Variables.aircraft_initial_altitude_ft
 
-        self.ias_req = 0
-        self.ias_act = 0
-        self.gs = 0
+        self.ias_req = Variables.aircraft_initial_ias_knots
+        self.ias_act = Variables.aircraft_initial_ias_knots
+        self.gs = Variables.aircraft_initial_ias_knots
 
-        self.rate_of_turn_req = 3
-        self.rate_of_turn_act = 3
+        self.rate_of_turn_req = Variables.default_turn_rate_dps
+        self.rate_of_turn_act = Variables.default_turn_rate_dps
 
-        self.rate_of_climb_req = 0
-        self.rate_of_climb_act = 0
+        self.rate_of_climb_req = Variables.aircraft_initial_vertical_speed_fpm
+        self.rate_of_climb_act = Variables.aircraft_initial_vertical_speed_fpm
         self.fixed_vertical_speed = False
 
-        self.acceleration_gradient = 0
+        self.acceleration_gradient = Variables.aircraft_initial_acceleration_gradient
 
-        self.color_body = (255, 255, 255)
-        self.color_history_dots = (255, 255, 255)
-        self.color_prl = (255, 255, 255)
+        self.color_body = Variables.color_aircraft
+        self.color_history_dots = Variables.aircraft_history_color
+        self.color_prl = Variables.aircraft_prl_color
 
-        self.route = ""
-        self.nav_mode = "HDG"
+        self.route = Variables.aircraft_initial_route
+        self.nav_mode = Variables.aircraft_initial_nav_mode
         self.nav_waypoints: list[tuple[float, float]] = []
         self.nav_waypoint_names: list[str] = []
         self.nav_route_signature = ""
@@ -68,7 +69,7 @@ class Aircraft:
         self.history_positions: list[tuple[float, float]] = []
 
         # Draw values
-        self.prl_length_in_sec = 60
+        self.prl_length_in_sec = Variables.default_prl_length_seconds
         initial_prl_data = self.update_prl_data()
         self.prl_end_x = initial_prl_data[0]
         self.prl_end_y = initial_prl_data[1]
@@ -76,7 +77,7 @@ class Aircraft:
 
 
     def update_acft(self, elapsed_time_ms: int):
-        elapsed_time = elapsed_time_ms / 1000
+        elapsed_time = elapsed_time_ms / Variables.milliseconds_per_second
         self.reached_waypoints = []
         self.update_speed()
         self.update_level(elapsed_time)
@@ -104,10 +105,12 @@ class Aircraft:
         climb_rate = (
             abs(self.rate_of_climb_req)
             if self.fixed_vertical_speed
-            else 1500
+            else Variables.default_climb_rate_fpm
         )
         self.rate_of_climb_act = climb_direction * climb_rate
-        altitude_change = climb_rate * elapsed_time / 60
+        altitude_change = (
+            climb_rate * elapsed_time / Variables.seconds_per_minute
+        )
 
         if abs(altitude_difference) <= altitude_change:
             self.altitude_act = self.altitude_req
@@ -124,7 +127,10 @@ class Aircraft:
                 target_x - self.pos_x,
                 target_y - self.pos_y,
             )
-            if distance_to_waypoint <= max(0.5, self.get_gs_speed_per_sec() * elapsed_time):
+            if distance_to_waypoint <= max(
+                Variables.aircraft_waypoint_capture_min_nm,
+                self.get_gs_speed_per_sec() * elapsed_time,
+            ):
                 self.consume_current_waypoint()
 
         if self.nav_mode == "NAV" and self.nav_waypoints:
@@ -232,7 +238,7 @@ class Aircraft:
         return self.next_pos(self.prl_length_in_sec)
 
     def get_gs_speed_per_sec(self) -> float:
-        return self.gs / 3600
+        return self.gs / Variables.seconds_per_hour
 
     def set_prl_length(self, duration_in_sec: int):
         self.prl_length_in_sec = duration_in_sec

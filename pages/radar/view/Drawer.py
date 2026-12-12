@@ -1,34 +1,37 @@
 import math
-import os
 
 import pygame
 
+from pages.Variables import Variables
 from pages.radar.data.aircraft_data.Aircraft import Aircraft
 from pages.radar.data.airspace_data.Point import Point
 from pages.radar.helpers.conversion_helper import world_to_screen_x, world_to_screen_y
-from pages.radar.helpers.level_helper import TRANSITION_LEVEL_FL
 from pages.radar.view.Camera import Camera
 from pages.radar.view.menus.GenericButton import GenericButton
 from pages.radar.view.menus.MainMenu import MainMenu
 
 
 class Drawer:
-    icon_file_folder = os.path.join("pages", "radar", "medias")
-    icon_file_format = ".png"
-    point_color: str = "W"
-    color_default: tuple[int, int, int] = (200, 200, 200)
-    color_bright: tuple[int, int, int] = (45, 250, 250)
+    icon_file_folder = Variables.radar_icon_folder
+    icon_file_format = Variables.radar_icon_extension
+    point_color: str = Variables.radar_point_icon_color
+    color_default: tuple[int, int, int] = Variables.color_default_text
+    color_bright: tuple[int, int, int] = Variables.color_bright
 
-    font_size: int = 14
+    font_size: int = Variables.font_size
 
-    label_offset_y = 2
+    label_offset_y = Variables.radar_point_label_offset_y
 
     def __init__(self, surface: pygame.Surface, root_directory: str, camera: Camera):
         self.surface = surface
         self.root_directory = root_directory
         self.camera = camera
-        self.font = pygame.font.SysFont("consolas", self.font_size)
-        self.clock_seconds = 9 * 60 * 60
+        self.font = pygame.font.SysFont(Variables.font_family, self.font_size)
+        self.clock_seconds = (
+            Variables.initial_simulation_hour * Variables.seconds_per_hour
+            + Variables.initial_simulation_minute * Variables.seconds_per_minute
+            + Variables.initial_simulation_second
+        )
 
     def draw_line_radar(
             self,
@@ -37,7 +40,7 @@ class Drawer:
             end_x: int | float,
             end_y: int | float,
             color: tuple[int, int, int],
-            width: int = 2
+            width: int = Variables.radar_line_width
     ):
         sx = int(world_to_screen_x(start_x, self.camera.cam_offset_x, self.camera.zoom))
         sy = int(world_to_screen_y(start_y, self.camera.cam_offset_y, self.camera.zoom))
@@ -59,7 +62,7 @@ class Drawer:
             end_x: int,
             end_y: int,
             color: tuple[int, int, int],
-            width: int = 1
+            width: int = Variables.screen_line_width
     ):
         pygame.draw.line(
             self.surface,
@@ -76,7 +79,7 @@ class Drawer:
             width: int | float,
             height: int | float,
             color: tuple[int, int, int],
-            border: int = 1
+            border: int = Variables.radar_rect_border_width
     ):
         start_x = int(world_to_screen_x(pos_x, self.camera.cam_offset_x, self.camera.zoom))
         start_y = int(world_to_screen_y(pos_y, self.camera.cam_offset_y, self.camera.zoom))
@@ -105,19 +108,22 @@ class Drawer:
 
     def draw_area(self, area):
         color = {
-            "restricted": (255, 60, 60),
-            "ctr": (100, 180, 255),
-        }.get(area.category, (155, 155, 155))
+            "restricted": Variables.color_restricted_airspace,
+            "ctr": Variables.color_ctr,
+        }.get(area.category, Variables.color_airspace)
 
         if area.type == "circle" and area.center_converted is not None:
             center = self.world_to_screen(area.center_converted)
-            radius = max(1, round(area.radius * self.camera.zoom))
+            radius = max(
+                Variables.airspace_min_circle_radius_px,
+                round(area.radius * self.camera.zoom),
+            )
             pygame.draw.circle(
                 self.surface,
                 color,
                 center,
                 radius,
-                2,
+                Variables.airspace_line_width,
             )
             self.draw_area_label(area, center, color)
             return
@@ -126,7 +132,13 @@ class Drawer:
         if len(coordinates) < 2:
             return
         screen_coordinates = [self.world_to_screen(point) for point in coordinates]
-        pygame.draw.lines(self.surface, color, True, screen_coordinates, 2)
+        pygame.draw.lines(
+            self.surface,
+            color,
+            True,
+            screen_coordinates,
+            Variables.airspace_line_width,
+        )
         if area.category == "restricted":
             center = (
                 round(sum(point[0] for point in screen_coordinates) / len(screen_coordinates)),
@@ -152,24 +164,41 @@ class Drawer:
             upper_surface.get_width() if upper_surface else 0,
             lower_surface.get_width() if lower_surface else 0,
         )
-        line_width = max(28, text_width + 8)
+        line_width = max(
+            Variables.airspace_label_min_width_px,
+            text_width + Variables.airspace_label_horizontal_padding_px,
+        )
         left, right = center[0] - line_width // 2, center[0] + line_width // 2
-        top = center[1] - (self.font_size + 5)
-        bottom = center[1] + self.font_size + 5
-        pygame.draw.line(self.surface, color, (left, top), (right, top), 2)
-        pygame.draw.line(self.surface, color, (left, bottom), (right, bottom), 2)
+        top = center[1] - (self.font_size + Variables.airspace_label_border_margin_px)
+        bottom = center[1] + self.font_size + Variables.airspace_label_border_margin_px
+        pygame.draw.line(
+            self.surface, color, (left, top), (right, top), Variables.airspace_line_width
+        )
+        pygame.draw.line(
+            self.surface, color, (left, bottom), (right, bottom), Variables.airspace_line_width
+        )
         if upper_surface:
-            self.surface.blit(upper_surface, upper_surface.get_rect(center=(center[0], center[1] - 8)))
+            self.surface.blit(
+                upper_surface,
+                upper_surface.get_rect(
+                    center=(center[0], center[1] - Variables.airspace_label_vertical_offset_px)
+                ),
+            )
         if lower_surface:
-            self.surface.blit(lower_surface, lower_surface.get_rect(center=(center[0], center[1] + 8)))
+            self.surface.blit(
+                lower_surface,
+                lower_surface.get_rect(
+                    center=(center[0], center[1] + Variables.airspace_label_vertical_offset_px)
+                ),
+            )
 
     @staticmethod
     def format_airspace_level(altitude: int | None) -> str:
         if altitude is None:
             return ""
         if altitude == 0:
-            return "GND"
-        if altitude >= TRANSITION_LEVEL_FL * 100:
+            return Variables.airspace_altitude_ground_label
+        if altitude >= Variables.transition_level_fl * 100:
             return f"FL{altitude // 100:02d}"
         return f"{altitude} ft"
 
@@ -182,23 +211,30 @@ class Drawer:
             )
             screen_center = self.world_to_screen(center)
             label = aerodrome["icao"] or aerodrome["name"]
-            text = self.font.render(label, True, (100, 180, 255))
+            text = self.font.render(label, True, Variables.color_ctr)
             self.surface.blit(text, text.get_rect(center=screen_center))
 
         for runway in aerodrome["runways"]:
             start = runway["threshold_1_converted"]
             end = runway["threshold_2_converted"]
-            self.draw_line_radar(*start, *end, (230, 230, 230), 3)
+            self.draw_line_radar(
+                *start, *end, Variables.color_runway, Variables.runway_line_width
+            )
             for name, threshold in (
                 (runway.get("name_1", ""), start),
                 (runway.get("name_2", ""), end),
             ):
                 if name:
                     screen_position = self.world_to_screen(threshold)
-                    text = self.font.render(name, True, (230, 230, 230))
+                    text = self.font.render(name, True, Variables.color_runway)
                     self.surface.blit(
                         text,
-                        text.get_rect(center=(screen_position[0], screen_position[1] - 10)),
+                        text.get_rect(
+                            center=(
+                                screen_position[0],
+                                screen_position[1] - Variables.runway_label_vertical_offset_px,
+                            )
+                        ),
                     )
 
     def draw_acft(self, acft: Aircraft, show_history: bool = True):
@@ -236,36 +272,52 @@ class Drawer:
             route_points = [(acft.pos_x, acft.pos_y), *acft.nav_waypoints]
             elapsed_route_distance = 0.0
             for start, end in zip(route_points, route_points[1:]):
-                self.draw_line_radar(*start, *end, (255, 190, 70), 2)
+                self.draw_line_radar(
+                    *start, *end, Variables.color_route, Variables.route_line_width
+                )
                 elapsed_route_distance += math.dist(start, end)
                 eta_seconds = (
-                    self.clock_seconds + elapsed_route_distance * 3600 / acft.gs
+                    self.clock_seconds
+                    + elapsed_route_distance * Variables.seconds_per_hour / acft.gs
                     if acft.gs > 0
                     else None
                 )
                 eta = (
                     self.format_clock_time(eta_seconds)
                     if eta_seconds is not None
-                    else "--:--"
+                    else Variables.route_eta_unavailable
                 )
                 point_x = world_to_screen_x(end[0], self.camera.cam_offset_x, self.camera.zoom)
                 point_y = world_to_screen_y(end[1], self.camera.cam_offset_y, self.camera.zoom)
-                self.draw_route_eta((round(point_x) + 8, round(point_y) - 8), eta)
+                self.draw_route_eta(
+                    (
+                        round(point_x) + Variables.route_eta_offset_x,
+                        round(point_y) - Variables.route_eta_offset_y,
+                    ),
+                    eta,
+                )
 
         self.draw_aircraft_label(acft)
 
     @staticmethod
     def format_clock_time(seconds: float) -> str:
-        seconds_in_day = 24 * 60 * 60
+        seconds_in_day = Variables.seconds_per_day
         time_of_day = int(seconds) % seconds_in_day
-        hours, remainder = divmod(time_of_day, 60 * 60)
-        minutes, seconds = divmod(remainder, 60)
+        hours, remainder = divmod(time_of_day, Variables.seconds_per_hour)
+        minutes, seconds = divmod(remainder, Variables.seconds_per_minute)
         return f"{hours:02d}:{minutes:02d}"
 
     def draw_route_eta(self, position: tuple[int, int], eta: str):
-        rendered = self.font.render(eta, True, (255, 190, 70))
+        rendered = self.font.render(eta, True, Variables.color_route)
         rect = rendered.get_rect(topleft=position)
-        pygame.draw.rect(self.surface, (0, 0, 0), rect.inflate(4, 2))
+        pygame.draw.rect(
+            self.surface,
+            Variables.color_black,
+            rect.inflate(
+                Variables.route_eta_background_padding_x,
+                Variables.route_eta_background_padding_y,
+            ),
+        )
         self.surface.blit(rendered, rect)
 
     def draw_filled_circle_radar(
@@ -289,11 +341,17 @@ class Drawer:
             self.font
         )
 
-        label_background = pygame.Surface(label.rect.size, pygame.SRCALPHA)
-        label_background.fill((90, 90, 90, 170))
-        self.surface.blit(label_background, label.rect.topleft)
+        if Variables.label_background_enabled:
+            label_background = pygame.Surface(label.rect.size, pygame.SRCALPHA)
+            label_background.fill(Variables.color_label_background_rgba)
+            self.surface.blit(label_background, label.rect.topleft)
         if acft.selected:
-            pygame.draw.rect(self.surface, (255, 220, 100), label.rect, 2)
+            pygame.draw.rect(
+                self.surface,
+                Variables.color_label_selected,
+                label.rect,
+                Variables.label_selection_border_width,
+            )
 
         # --------------------------------------------------------------
         # Aircraft position
@@ -330,7 +388,7 @@ class Drawer:
             connection_x,
             connection_y,
             self.color_bright if acft.bright else self.color_default,
-            1
+            Variables.label_leader_line_width
         )
 
         # --------------------------------------------------------------
@@ -355,7 +413,7 @@ class Drawer:
                 text_surface = self.font.render(
                     str(field_value),
                     True,
-                    (255, 70, 70)
+                    Variables.color_error
                     if field_name == "squawk_status" and field_value != "VFR"
                     else (self.color_bright)
                     if acft.bright
@@ -385,9 +443,9 @@ class Drawer:
         if should_display_name:
             txt = point.abbreviation.upper()
             if self.point_color == 'W':
-                color = (255, 255, 255)
+                color = Variables.color_white
             elif self.point_color == 'B':
-                color = (0, 0, 0)
+                color = Variables.color_black
             else:
                 color = self.color_default
             pos_x = int(world_to_screen_x(point.pos_x, self.camera.cam_offset_x, self.camera.zoom))
@@ -408,38 +466,62 @@ class Drawer:
         for button in main_menu.button_list:
             self.draw_menu_button(button)
 
-        clock_rect = pygame.Rect(main_menu.width - 245, 10, 110, 30)
-        pygame.draw.rect(self.surface, (70, 70, 70), clock_rect)
-        pygame.draw.rect(self.surface, (255, 255, 255), clock_rect, 2)
+        clock_rect = pygame.Rect(
+            main_menu.width - Variables.menu_clock_right_offset,
+            Variables.menu_status_top,
+            Variables.menu_clock_width,
+            Variables.menu_status_height,
+        )
+        pygame.draw.rect(self.surface, Variables.menu_status_background, clock_rect)
+        pygame.draw.rect(
+            self.surface,
+            Variables.color_white,
+            clock_rect,
+            Variables.menu_status_border_width,
+        )
         clock_text = self.font.render(
             self.format_clock_time(self.clock_seconds),
             True,
-            (255, 255, 255),
+            Variables.color_white,
         )
         self.surface.blit(clock_text, clock_text.get_rect(center=clock_rect.center))
 
-        transition_rect = pygame.Rect(main_menu.width - 125, 10, 110, 30)
-        pygame.draw.rect(self.surface, (70, 70, 70), transition_rect)
-        pygame.draw.rect(self.surface, (255, 255, 255), transition_rect, 2)
+        transition_rect = pygame.Rect(
+            main_menu.width - Variables.menu_transition_right_offset,
+            Variables.menu_status_top,
+            Variables.menu_transition_width,
+            Variables.menu_status_height,
+        )
+        pygame.draw.rect(self.surface, Variables.menu_status_background, transition_rect)
+        pygame.draw.rect(
+            self.surface,
+            Variables.color_white,
+            transition_rect,
+            Variables.menu_status_border_width,
+        )
         transition_text = self.font.render(
-            f"TL FL{TRANSITION_LEVEL_FL:03d}",
+            f"TL FL{Variables.transition_level_fl:03d}",
             True,
-            (255, 255, 255),
+            Variables.color_white,
         )
         self.surface.blit(transition_text, transition_text.get_rect(center=transition_rect.center))
 
     def draw_menu_button(self, button: GenericButton):
         # Draw BG
         self.draw_fixed_rect_from_rect_radar(button.rect, button.get_bg_color())
-        self.draw_fixed_rect_from_rect_radar(button.rect, button.get_margin_color(), 3)
+        self.draw_fixed_rect_from_rect_radar(
+            button.rect,
+            button.get_margin_color(),
+            Variables.menu_button_border_width,
+        )
 
         # Draw text
         text = str(button.txt)
         font_size = self.font_size
         button_font = self.font
-        while font_size > 8:
-            button_font = pygame.font.SysFont("consolas", font_size)
-            if button_font.size(text)[0] <= button.width - 8:
+        while font_size > Variables.menu_font_min_size:
+            button_font = pygame.font.SysFont(Variables.font_family, font_size)
+            if button_font.size(text)[0] <= button.width - Variables.menu_text_horizontal_padding:
                 break
             font_size -= 1
         text_surface = button_font.render(text, True, button.txt_color)

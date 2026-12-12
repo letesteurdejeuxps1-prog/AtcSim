@@ -1,5 +1,6 @@
 import json
 
+from pages.Variables import Variables
 from pages.radar.data.airspace_data.Area import Area
 from pages.radar.data.airspace_data.Point import Point
 from pages.radar.helpers.conversion_helper import convert_lat_and_long_to_radar, lat_long_to_local
@@ -11,7 +12,7 @@ class Airspace:
         self.name = ""
         self.center = ""
 
-        self.default_zoom = 1
+        self.default_zoom = Variables.default_airspace_zoom
 
         # Geographic origin of the simulation
         self.origin_lat = 0.0
@@ -29,7 +30,10 @@ class Airspace:
 
         self.name = data["name"]
         self.center = data["center"]
-        self.default_zoom = data["default_zoom"]
+        self.default_zoom = data.get(
+            "default_zoom",
+            Variables.default_airspace_zoom,
+        )
 
         # --------------------------------------------------
         # FIND ORIGIN

@@ -1,12 +1,13 @@
 import pygame
 
+from pages.Variables import Variables
 from pages.radar.view.menus.GenericButton import GenericButton
 
 
 class GenericWindow:
 
-    title_bar_height = 25
-    close_button_width = 25
+    title_bar_height = Variables.window_title_bar_height
+    close_button_width = Variables.window_close_button_width
 
     def __init__(
             self,
@@ -32,10 +33,10 @@ class GenericWindow:
         # Colors
         # --------------------------------------------------------------
 
-        self.bg_color = (40, 40, 40)
-        self.title_bar_color = (60, 60, 60)
-        self.border_color = (255, 255, 255)
-        self.title_color = (255, 255, 255)
+        self.bg_color = Variables.window_background
+        self.title_bar_color = Variables.window_title_background
+        self.border_color = Variables.window_border
+        self.title_color = Variables.window_title_color
 
         # --------------------------------------------------------------
         # State
@@ -66,7 +67,7 @@ class GenericWindow:
         self.close_button = GenericButton(
             self.pos_x + self.width - self.close_button_width,
             self.pos_y,
-            "X",
+            Variables.window_close_button_text,
             self.close_button_width,
             self.title_bar_height,
             self.close
@@ -131,7 +132,7 @@ class GenericWindow:
             surface,
             self.border_color,
             self.rect,
-            2
+            Variables.window_button_border_width
         )
 
         # Title bar
@@ -157,8 +158,8 @@ class GenericWindow:
 
         title_text_rect = title_surface.get_rect(
             midleft=(
-                self.pos_x + 8,
-                self.pos_y + self.title_bar_height // 2
+                self.pos_x + Variables.window_title_text_left,
+                self.pos_y + self.title_bar_height //                 Variables.window_button_border_width
             )
         )
 
@@ -199,7 +200,7 @@ class GenericWindow:
             surface,
             button.get_margin_color(),
             button.rect,
-            2
+            Variables.window_border_width
         )
 
         text_surface = font.render(

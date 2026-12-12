@@ -1,11 +1,12 @@
 import pygame
 
+from pages.Variables import Variables
 from pages.radar.view.menus.ClickableButton import ClickableButton
 from pages.radar.view.menus.GenericButton import GenericButton
 
 
 class MainMenu:
-    max_height = 150
+    max_height = Variables.menu_max_height
 
     def __init__(
             self,
@@ -37,16 +38,16 @@ class MainMenu:
         self.pos_y = 0
 
         # Draw data
-        self.padding_top = 10
-        self.padding_bottom = 10
-        self.padding_left = 25
-        self.padding_right = 25
+        self.padding_top = Variables.menu_padding_top
+        self.padding_bottom = Variables.menu_padding_bottom
+        self.padding_left = Variables.menu_padding_left
+        self.padding_right = Variables.menu_padding_right
         self.width = width
-        self.height = 50
+        self.height = Variables.menu_height
 
         # Colors
-        self.bg_color = (50, 50, 50)
-        self.margin_bottom_color = (255, 255, 255)
+        self.bg_color = Variables.menu_background
+        self.margin_bottom_color = Variables.button_border
 
         # Content
         self.button_list = []
@@ -63,9 +64,9 @@ class MainMenu:
         self.resize(width)
 
     def populate_button_list(self):
-        button_height = self.height - self.padding_top - self.padding_bottom
+        button_height = Variables.menu_button_height
         button_x_pos = self.padding_left
-        button_y_pos = self.padding_top
+        button_y_pos = Variables.menu_button_y
 
         self.button_list = []
 
@@ -80,12 +81,7 @@ class MainMenu:
                 arguments
             )
 
-            button.selected = {
-                "A": False,
-                "S": True,
-                "V": False,
-                "Dots": True,
-            }.get(txt, False)
+            button.selected = Variables.menu_selected_by_default.get(txt, False)
 
             self.button_list.append(button)
             if txt in ("Aircraft", "CMD", "COND", "INFO", "BRIGHT", "QDM"):
@@ -95,23 +91,18 @@ class MainMenu:
     def resize(self, width: int):
         self.width = width
         self.rect.width = width
-        x = 10
-        groups = (
-            {"A", "S", "V"},
-            {"Aircraft", "Meteo", "CMD", "COND", "INFO"},
-            {"BRIGHT", "QDM"},
-            {"0", "0.5", "1", "2", "3", "4", "5", "10", "Dots"},
-        )
+        x = Variables.menu_initial_x
+        groups = Variables.menu_button_groups
         group_index = 0
         previous_group = groups[group_index]
         for button in self.button_list:
             if button.txt not in previous_group:
                 group_index += 1
                 previous_group = groups[group_index]
-                x += 12
+                x += Variables.menu_group_gap
             button.pos_x = int(x)
             button.rect.x = button.pos_x
-            x += button.width + 1
+            x += button.width + Variables.menu_button_gap
 
     def populate_button_list_display_flex(self):
         button_height = self.height - self.padding_top - self.padding_bottom
@@ -183,133 +174,133 @@ class MainMenu:
             (
                 "A",
                 ClickableButton,
-                32,
+                Variables.menu_button_widths["A"],
                 self.button_action_toggle_mode_a_display,
                 None
             ),
             (
                 "S",
                 ClickableButton,
-                32,
+                Variables.menu_button_widths["S"],
                 self.button_action_toggle_mode_s_display,
                 None
             ),
             (
                 "V",
                 ClickableButton,
-                32,
+                Variables.menu_button_widths["V"],
                 self.button_action_toggle_mode_v_display,
                 None
             ),
             (
                 "Aircraft",
                 ClickableButton,
-                60,
+                Variables.menu_button_widths["Aircraft"],
                 self.button_action_toggle_window,
                 "Aircraft"
             ),
             (
                 "Meteo",
                 GenericButton,
-                48,
+                Variables.menu_button_widths["Meteo"],
                 self.open_meteo_callback,
                 None
             ),
             (
                 "CMD",
                 ClickableButton,
-                32,
+                Variables.menu_button_widths["CMD"],
                 self.button_action_toggle_window,
                 "CMD"
             ),
             (
                 "INFO",
                 ClickableButton,
-                36,
+                Variables.menu_button_widths["INFO"],
                 self.button_action_toggle_window,
                 "INFO"
             ),
             (
                 "COND",
                 ClickableButton,
-                42,
+                Variables.menu_button_widths["COND"],
                 self.button_action_toggle_window,
                 "COND"
             ),
             (
                 "BRIGHT",
                 ClickableButton,
-                50,
+                Variables.menu_button_widths["BRIGHT"],
                 self.button_action_toggle_window,
                 "BRIGHT"
             ),
             (
                 "QDM",
                 ClickableButton,
-                34,
+                Variables.menu_button_widths["QDM"],
                 self.button_action_toggle_qdm,
                 None
             ),
             (
                 "0",
                 GenericButton,
-                27,
+                Variables.menu_button_widths["0"],
                 self.button_action_set_prl_length,
-                0
+                Variables.menu_prl_seconds["0"]
             ),
             (
                 "0.5",
                 GenericButton,
-                27,
+                Variables.menu_button_widths["0.5"],
                 self.button_action_set_prl_length,
-                30
+                Variables.menu_prl_seconds["0.5"]
             ),
             (
                 "1",
                 GenericButton,
-                27,
+                Variables.menu_button_widths["1"],
                 self.button_action_set_prl_length,
-                60
+                Variables.menu_prl_seconds["1"]
             ),
             (
                 "2",
                 GenericButton,
-                27,
+                Variables.menu_button_widths["2"],
                 self.button_action_set_prl_length,
-                120
+                Variables.menu_prl_seconds["2"]
             ),
             (
                 "3",
                 GenericButton,
-                27,
+                Variables.menu_button_widths["3"],
                 self.button_action_set_prl_length,
-                180
+                Variables.menu_prl_seconds["3"]
             ),
             (
                 "4",
                 GenericButton,
-                27,
+                Variables.menu_button_widths["4"],
                 self.button_action_set_prl_length,
-                240
+                Variables.menu_prl_seconds["4"]
             ),
             (
                 "5",
                 GenericButton,
-                27,
+                Variables.menu_button_widths["5"],
                 self.button_action_set_prl_length,
-                300
+                Variables.menu_prl_seconds["5"]
             ),
             (
                 "10",
                 GenericButton,
-                27,
+                Variables.menu_button_widths["10"],
                 self.button_action_set_prl_length,
-                600
+                Variables.menu_prl_seconds["10"]
             ),
             (
                 "Dots",
                 ClickableButton,
-                50,
+                Variables.menu_button_widths["Dots"],
                 self.button_action_toggle_trails_line,
                 None
             ),

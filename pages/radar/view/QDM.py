@@ -2,6 +2,7 @@ import math
 
 import pygame
 
+from pages.Variables import Variables
 from pages.radar.data.aircraft_data.Aircraft import Aircraft
 from pages.radar.data.airspace_data.Point import Point
 from pages.radar.helpers.conversion_helper import world_to_screen_x, world_to_screen_y
@@ -38,8 +39,8 @@ class QDMLine:
 
 
 class QDMTool:
-    hit_tolerance = 8
-    color = (0, 255, 255)
+    hit_tolerance = Variables.qdm_hit_tolerance_px
+    color = Variables.color_qdm
 
     def __init__(self):
         self.active = False
@@ -123,7 +124,13 @@ class QDMTool:
         start, end, heading, reciprocal, distance = line.get_geometry()
         screen_start = self.screen_position(start, camera)
         screen_end = self.screen_position(end, camera)
-        pygame.draw.line(surface, self.color, screen_start, screen_end, 2)
+        pygame.draw.line(
+            surface,
+            self.color,
+            screen_start,
+            screen_end,
+            Variables.qdm_line_width,
+        )
 
         self.draw_text(
             surface,
@@ -146,6 +153,9 @@ class QDMTool:
     def draw_text(self, surface, font, text: str, position):
         rendered = font.render(text, True, self.color)
         rect = rendered.get_rect(center=position)
-        background = rect.inflate(6, 2)
-        pygame.draw.rect(surface, (0, 0, 0), background)
+        background = rect.inflate(
+            Variables.qdm_label_background_padding_x,
+            Variables.qdm_label_background_padding_y,
+        )
+        pygame.draw.rect(surface, Variables.color_qdm_text_background, background)
         surface.blit(rendered, rect)

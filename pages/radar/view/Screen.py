@@ -11,15 +11,15 @@ from pages.radar.view.menus.MainMenu import MainMenu
 
 class Screen:
 
-    radar_color_bg: tuple[int, int, int] = (0, 0, 0)
+    radar_color_bg: tuple[int, int, int] = Variables.color_radar_background
 
     def __init__(self, surface: pygame.Surface, root_directory: str, camera: Camera, variables: Variables, main_menu: MainMenu):
-        self.radar_show_navaids_name = True
+        self.radar_show_navaids_name = Variables.radar_show_navaid_names
         self.surface = surface
         self.variables = variables
         self.root_directory = root_directory
         self.camera = camera
-        self.zoom = 1
+        self.zoom = Variables.default_airspace_zoom
         self.drawer = Drawer(self.surface, self.root_directory, self.camera)
         self.main_menu = main_menu
         self.windows = []
@@ -48,7 +48,10 @@ class Screen:
             self.drawer.draw_area(area)
         
         for point in asp.points:
-            self.drawer.draw_icon_radar(point, True)
+            self.drawer.draw_icon_radar(
+                point,
+                Variables.radar_show_point_names,
+            )
 
     def draw_aerodromes(self, airspace: Airspace):
         for aerodrome in airspace.aerodromes:

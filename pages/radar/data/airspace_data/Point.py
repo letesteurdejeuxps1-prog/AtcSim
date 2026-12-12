@@ -3,11 +3,13 @@ import os
 import pygame
 from pygame import Surface
 
+from pages.Variables import Variables
+
 
 class Point:
     pygame_img: Surface = None
-    icon_size = (30, 30)
-    default_icon: str = 'UNKNOWN'
+    icon_size = Variables.point_icon_size
+    default_icon: str = Variables.radar_default_point_icon
 
     def __init__(
             self,

@@ -2,6 +2,7 @@ from typing import TYPE_CHECKING
 
 import pygame
 
+from pages.Variables import Variables
 from pages.radar.helpers.conversion_helper import world_to_screen_x, world_to_screen_y
 
 if TYPE_CHECKING:
@@ -20,7 +21,10 @@ class EventHandler:
 
     def handle_event(self, event: pygame.event.Event):
 
-        if event.type == pygame.KEYDOWN and event.key == pygame.K_F11:
+        if (
+            event.type == pygame.KEYDOWN
+            and event.key == getattr(pygame, f"K_{Variables.fullscreen_key}")
+        ):
             self.parent.toggle_windowed_fullscreen()
             return
 
@@ -34,7 +38,7 @@ class EventHandler:
             event.type == pygame.QUIT
             or (
                 event.type == pygame.KEYDOWN
-                and event.key == pygame.K_q
+                and event.key == getattr(pygame, f"K_{Variables.quit_key}")
             )
         ):
             self.parent.is_running = False
@@ -76,13 +80,17 @@ class EventHandler:
             -(mouse_y + self.parent.camera.cam_offset_y)
         ) / self.parent.camera.zoom
 
-        zoom_factor = 1.1 if event.y > 0 else 0.9
+        zoom_factor = (
+            Variables.camera_zoom_in_factor
+            if event.y > 0
+            else Variables.camera_zoom_out_factor
+        )
 
         self.parent.camera.zoom *= zoom_factor
 
         self.parent.camera.zoom = max(
-            0.1,
-            min(self.parent.camera.zoom, 500)
+            Variables.camera_min_zoom,
+            min(self.parent.camera.zoom, Variables.camera_max_zoom)
         )
 
         # Keep the point under the mouse stationary
@@ -364,7 +372,7 @@ class EventHandler:
                 return aircraft
 
         nearest_point = None
-        nearest_distance = 15
+        nearest_distance = Variables.qdm_point_snap_tolerance_px
         for point in self.parent.airspace.points:
             point_x = world_to_screen_x(
                 point.pos_x,

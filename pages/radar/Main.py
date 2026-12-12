@@ -31,8 +31,8 @@ class Main:
         self.is_running = True
         self.path_root = str(pathlib.Path(working_dir).resolve())
         # General variables
-        self.path_airspace_file: str = 'ESSH.json'
-        self.path_airspace_folder: str = 'airspaces'
+        self.path_airspace_file: str = Variables.default_airspace_file
+        self.path_airspace_folder: str = Variables.airspace_folder
         self.radar_refresh_rate_ticker = 0
 
         # click variables
@@ -43,14 +43,20 @@ class Main:
         # Init PyGame and other stuff
         pygame.init()
         pygame.mixer.init()
-        self.font = pygame.font.SysFont("consolas", 14)
+        self.font = pygame.font.SysFont(
+            Variables.font_family,
+            Variables.font_size,
+        )
         info = pygame.display.Info()
         self.desktop_size = (info.current_w, info.current_h)
         self.windowed_size = (
-            min(1280, info.current_w),
-            min(800, info.current_h),
+            min(Variables.initial_window_width, info.current_w),
+            min(Variables.initial_window_height, info.current_h),
         )
-        self.minimum_window_size = (1024, 600)
+        self.minimum_window_size = (
+            Variables.minimum_window_width,
+            Variables.minimum_window_height,
+        )
         self.is_windowed_fullscreen = False
         self.variables.display_width, self.variables.display_height = self.windowed_size
         self.main_surface = pygame.display.set_mode(self.windowed_size, pygame.RESIZABLE)
@@ -62,23 +68,24 @@ class Main:
         self.aircraft_handler = AircraftHandler()
         self.camera = Camera()
         self.qdm_tool = QDMTool()
-        self.simulation_time_seconds = 9 * 60 * 60
-        self.aircraft_window = AircraftWindow(20, 70, 460, 500)
-        self.meteo_window = MeteoWindow(500, 70)
+        self.simulation_time_seconds = (
+            Variables.initial_simulation_hour * Variables.seconds_per_hour
+            + Variables.initial_simulation_minute * Variables.seconds_per_minute
+            + Variables.initial_simulation_second
+        )
+        self.aircraft_window = AircraftWindow(*Variables.aircraft_window_geometry)
+        self.meteo_window = MeteoWindow(*Variables.meteo_window_geometry[:2])
         self.command_window = CommandWindow(
-            500,
-            240,
-            500,
-            190,
+            *Variables.command_window_geometry[:2],
+            *Variables.command_window_geometry[2:],
             lambda: self.aircraft_window.aircraft,
             set(),
             lambda: self.simulation_time_seconds,
         )
-        self.bright_window = BrightWindow(1040, 60)
-        self.info_window = InfoWindow(500, 450)
+        self.bright_window = BrightWindow(*Variables.bright_window_geometry)
+        self.info_window = InfoWindow(*Variables.info_window_geometry[:2])
         self.conditional_window = ConditionalClearanceWindow(
-            520,
-            550,
+            *Variables.conditional_window_geometry[:2],
             lambda: self.aircraft_window.aircraft,
         )
         # TODO Remove next line after debug
@@ -234,7 +241,9 @@ class Main:
             pygame.display.flip()
 
             elapsed_frame_ms = self.main_clock.tick(self.variables.display_fps)
-            self.simulation_time_seconds += elapsed_frame_ms / 1000
+            self.simulation_time_seconds += (
+                elapsed_frame_ms / Variables.milliseconds_per_second
+            )
             self.screen.drawer.clock_seconds = self.simulation_time_seconds
 
         pygame.quit()

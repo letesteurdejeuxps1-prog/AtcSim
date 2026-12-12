@@ -3,6 +3,7 @@ from typing import Callable
 
 import pygame
 
+from pages.Variables import Variables
 from pages.radar.data.aircraft_data.Aircraft import Aircraft
 from pages.radar.data.aircraft_data.ConditionalClearance import ConditionalClearance
 from pages.radar.helpers.level_helper import parse_level_input
@@ -23,22 +24,36 @@ class CommandWindow(GenericWindow):
             navigation_points: set[str],
             get_simulation_time: Callable[[], float] | None = None,
     ):
-        super().__init__(pos_x, pos_y, width, height, "Commands")
+        super().__init__(pos_x, pos_y, width, height, Variables.command_window_title)
         self.visible = False
         self.get_selected_aircraft = get_selected_aircraft
-        self.get_simulation_time = get_simulation_time or (lambda: 9 * 60 * 60)
+        self.get_simulation_time = get_simulation_time or (
+            lambda: (
+                Variables.initial_simulation_hour * Variables.seconds_per_hour
+                + Variables.initial_simulation_minute * Variables.seconds_per_minute
+                + Variables.initial_simulation_second
+            )
+        )
         self.navigation_points = {point.upper() for point in navigation_points}
         self.command_text = ""
         self.cursor = 0
         self.editing = False
         self.error_message = ""
         self.suppress_text_input = ""
-        self.input_rect = pygame.Rect(pos_x + 12, pos_y + 112, width - 24, 34)
+        self.input_rect = pygame.Rect(
+            pos_x + Variables.command_input_x,
+            pos_y + Variables.command_input_y,
+            width - Variables.command_input_right_margin,
+            Variables.command_input_height,
+        )
 
     def update_rect(self):
         super().update_rect()
-        self.input_rect.topleft = (self.pos_x + 12, self.pos_y + 112)
-        self.input_rect.width = self.width - 24
+        self.input_rect.topleft = (
+            self.pos_x + Variables.command_input_x,
+            self.pos_y + Variables.command_input_y,
+        )
+        self.input_rect.width = self.width - Variables.command_input_right_margin
 
     def set_navigation_points(self, point_names: set[str]):
         self.navigation_points = {point.upper() for point in point_names}
@@ -74,51 +89,80 @@ class CommandWindow(GenericWindow):
 
         super().draw(surface, font)
         aircraft = self.get_selected_aircraft()
-        callsign = aircraft.callsign if aircraft is not None else "No aircraft selected"
+        callsign = (
+            aircraft.callsign
+            if aircraft is not None
+            else Variables.command_no_selection_text
+        )
         surface.blit(
-            font.render(callsign, True, (255, 255, 255)),
-            (self.pos_x + 12, self.pos_y + 38),
+            font.render(callsign, True, Variables.color_white),
+            (
+                self.pos_x + Variables.command_window_callsign_x,
+                self.pos_y + Variables.command_window_callsign_y,
+            ),
         )
 
-        preview = f"Command: {self.command_text}"
-        preview_color = (255, 100, 100) if self.command_text and self.error_message else (190, 190, 190)
+        preview = f"{Variables.command_preview_prefix}{self.command_text}"
+        preview_color = (
+            Variables.color_error_text
+            if self.command_text and self.error_message
+            else Variables.color_text_secondary
+        )
         surface.blit(
             font.render(preview, True, preview_color),
-            (self.pos_x + 12, self.pos_y + 72),
+            (
+                self.pos_x + Variables.command_window_preview_x,
+                self.pos_y + Variables.command_window_preview_y,
+            ),
         )
 
-        pygame.draw.rect(surface, (65, 65, 65), self.input_rect)
+        pygame.draw.rect(surface, Variables.color_field_background, self.input_rect)
         pygame.draw.rect(
             surface,
-            (255, 220, 100) if self.editing else (130, 130, 130),
+            Variables.color_editing if self.editing else Variables.color_field_border,
             self.input_rect,
-            1,
+            Variables.command_input_border_width,
         )
-        input_text = font.render(self.command_text, True, (255, 255, 255))
-        text_x = self.input_rect.x + 6
-        available_width = max(0, self.input_rect.width - 12)
+        text_x = self.input_rect.x + Variables.command_input_text_inset_x
+        available_width = max(
+            0,
+            self.input_rect.width - Variables.command_visible_text_inset,
+        )
         visible_start = self.get_visible_start(font, available_width)
         visible_text = self.command_text[visible_start:]
-        visible_surface = font.render(visible_text, True, (255, 255, 255))
+        visible_surface = font.render(visible_text, True, Variables.color_white)
         surface.blit(
             visible_surface,
-            (text_x, self.input_rect.y + 8),
+            (text_x, self.input_rect.y + Variables.command_input_text_inset_y),
             area=pygame.Rect(0, 0, available_width, visible_surface.get_height()),
         )
         if self.editing:
             cursor_x = text_x + font.size(self.command_text[visible_start:self.cursor])[0]
-            cursor_x = min(cursor_x, self.input_rect.right - 5)
+            cursor_x = min(
+                cursor_x,
+                self.input_rect.right - Variables.command_input_cursor_right_margin,
+            )
             pygame.draw.line(
                 surface,
-                (255, 255, 255),
-                (cursor_x, self.input_rect.y + 5),
-                (cursor_x, self.input_rect.bottom - 5),
+                Variables.color_white,
+                (
+                    cursor_x,
+                    self.input_rect.y + Variables.command_input_cursor_inset_y,
+                ),
+                (
+                    cursor_x,
+                    self.input_rect.bottom - Variables.command_input_cursor_inset_y,
+                ),
+                Variables.command_input_cursor_width,
             )
 
         if self.error_message:
             surface.blit(
-                font.render(self.error_message, True, (255, 100, 100)),
-                (self.pos_x + 12, self.input_rect.bottom + 8),
+                font.render(self.error_message, True, Variables.color_error_text),
+                (
+                    self.pos_x + Variables.command_input_x,
+                    self.input_rect.bottom + Variables.command_error_message_gap,
+                ),
             )
 
     def mouse_down(self, mouse_pos: tuple[int, int]) -> bool:
@@ -157,17 +201,18 @@ class CommandWindow(GenericWindow):
 
         self.suppress_text_input = ""
         keypad_keys = {
-            pygame.K_KP8: ("↑", "8"),
-            pygame.K_KP2: ("↓", "2"),
-            pygame.K_KP4: ("←", "4"),
-            pygame.K_KP6: ("→", "6"),
+            getattr(pygame, f"K_KP{digit}"): (arrow, digit)
+            for digit, arrow in Variables.command_keypad_arrow_keys.items()
         }
         if event.key in keypad_keys:
             arrow, digit = keypad_keys[event.key]
             if self.cursor == 0 or self.command_text[self.cursor - 1].isspace():
                 self.insert_text(arrow)
                 self.suppress_text_input = digit
-        elif event.key == pygame.K_KP5 and self.handle_conditional_key():
+        elif (
+            event.key == getattr(pygame, f"K_KP{Variables.conditional_keypad_digit}")
+            and self.handle_conditional_key()
+        ):
             self.suppress_text_input = "5"
         elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
             if self.execute_command():
@@ -221,10 +266,15 @@ class CommandWindow(GenericWindow):
         token = self.command_text[token_start:token_end]
 
         if self.cursor == token_start:
-            self.insert_text("@")
+            self.insert_text(Variables.command_conditional_symbol)
             return True
 
-        if not token.startswith("@") or self.cursor != token_end or token.startswith("@T"):
+        symbol = Variables.command_conditional_symbol
+        if (
+            not token.startswith(symbol)
+            or self.cursor != token_end
+            or token.startswith(f"{symbol}T")
+        ):
             return False
 
         aircraft = self.get_selected_aircraft()
@@ -235,9 +285,9 @@ class CommandWindow(GenericWindow):
             return True
 
         names = [name.upper() for name in route_points]
-        current = token[1:].upper()
+        current = token[len(symbol):].upper()
         next_index = (names.index(current) + 1) % len(names) if current in names else 0
-        replacement = f"@{route_points[next_index].upper()}"
+        replacement = f"{symbol}{route_points[next_index].upper()}"
         self.command_text = (
             self.command_text[:token_start]
             + replacement
@@ -248,10 +298,13 @@ class CommandWindow(GenericWindow):
         return True
 
     def get_cursor_at(self, mouse_x: int) -> int:
-        font = pygame.font.SysFont("consolas", 14)
-        available_width = max(0, self.input_rect.width - 12)
+        font = pygame.font.SysFont(Variables.font_family, Variables.font_size)
+        available_width = max(
+            0,
+            self.input_rect.width - Variables.command_visible_text_inset,
+        )
         visible_start = self.get_visible_start(font, available_width)
-        relative_x = mouse_x - self.input_rect.x - 6
+        relative_x = mouse_x - self.input_rect.x - Variables.command_input_text_inset_x
         for index in range(visible_start, len(self.command_text) + 1):
             current_width = font.size(self.command_text[visible_start:index])[0]
             next_width = (
@@ -318,14 +371,14 @@ class CommandWindow(GenericWindow):
     def execute_command(self) -> bool:
         aircraft = self.get_selected_aircraft()
         if aircraft is None:
-            self.error_message = "Select an aircraft first"
+            self.error_message = Variables.command_select_aircraft_error
             return False
 
         try:
             tokens = self.command_text.split()
             if not tokens:
                 raise ValueError("Enter a command")
-            if tokens[0].startswith("@"):
+            if tokens[0].startswith(Variables.command_conditional_symbol):
                 clearance = self.parse_conditional_clearance(tokens)
                 aircraft.conditional_clearances.append(clearance)
                 self.error_message = ""
@@ -348,19 +401,23 @@ class CommandWindow(GenericWindow):
         if not action_tokens or "=>" in action_tokens:
             raise ValueError("Conditional clearance needs commands after its trigger")
 
-        time_match = re.fullmatch(r"@T([0-9]{4})", trigger)
-        level_match = re.fullmatch(r"@L([0-9]+)", trigger)
+        symbol = re.escape(Variables.command_conditional_symbol)
+        time_match = re.fullmatch(rf"{symbol}T([0-9]{{4}})", trigger)
+        level_match = re.fullmatch(rf"{symbol}L([0-9]+)", trigger)
         if time_match is not None:
             time_text = time_match.group(1)
             if int(time_text[:2]) > 23 or int(time_text[2:]) > 59:
                 raise ValueError(f"Invalid conditional time: {trigger}")
             hour, minute = int(time_text[:2]), int(time_text[2:])
-            time_of_day = hour * 3600 + minute * 60
+            time_of_day = (
+                hour * Variables.seconds_per_hour
+                + minute * Variables.seconds_per_minute
+            )
             now = self.get_simulation_time()
-            day_start = int(now // (24 * 3600)) * 24 * 3600
+            day_start = int(now // Variables.seconds_per_day) * Variables.seconds_per_day
             trigger_time = day_start + time_of_day
             if trigger_time < now:
-                trigger_time += 24 * 3600
+                trigger_time += Variables.seconds_per_day
             trigger_type = "time"
             trigger_value: str | int = trigger_time
         elif level_match is not None:
@@ -368,7 +425,7 @@ class CommandWindow(GenericWindow):
             trigger_type = "level"
             trigger_value = parse_level_input(level_text)
         else:
-            point = trigger[1:]
+            point = trigger[len(Variables.command_conditional_symbol):]
             if not point or point not in self.navigation_points:
                 raise ValueError(f"Unknown conditional route point: {point}")
             trigger_type = "route"

@@ -1,5 +1,6 @@
 import pygame
 
+from pages.Variables import Variables
 from pages.radar.data.aircraft_data.Aircraft import Aircraft
 from pages.radar.view.menus.ClickableButton import ClickableButton
 from pages.radar.view.menus.GenericButton import GenericButton
@@ -7,9 +8,9 @@ from pages.radar.view.menus.GenericWindow import GenericWindow
 
 
 class BrightWindow(GenericWindow):
-    width = 220
-    height = 400
-    list_row_height = 22
+    width = Variables.bright_window_size[0]
+    height = Variables.bright_window_size[1]
+    list_row_height = Variables.bright_list_row_height
 
     def __init__(self, pos_x: int, pos_y: int):
         super().__init__(pos_x, pos_y, self.width, self.height, "Bright")
@@ -26,22 +27,22 @@ class BrightWindow(GenericWindow):
         for index, digit in enumerate(digits):
             row, column = divmod(index, 3)
             button = GenericButton(
-                pos_x + 14 + column * 64,
-                pos_y + 72 + row * 34,
+                pos_x + Variables.bright_keypad_left + column * Variables.bright_key_step_x,
+                pos_y + Variables.bright_keypad_top + row * Variables.bright_key_step_y,
                 digit,
-                54,
-                29,
+                Variables.bright_key_width,
+                Variables.bright_key_height,
                 self.delete_digit if digit == "DEL" else self.append_digit if digit else None,
                 None if digit == "DEL" else digit or None,
             )
             self.keypad_buttons.append(button)
         self.button_list.extend(self.keypad_buttons)
         self.select_button = ClickableButton(
-            pos_x + 14,
-            pos_y + self.height - 42,
+            pos_x + Variables.bright_select_button_horizontal_margin,
+            pos_y + self.height - Variables.bright_select_button_bottom,
             "SELECT",
-            self.width - 28,
-            30,
+            self.width - Variables.bright_select_button_horizontal_margin * 2,
+            Variables.bright_select_button_height,
             self.toggle_select_mode,
         )
         self.button_list.append(self.select_button)
@@ -50,10 +51,10 @@ class BrightWindow(GenericWindow):
     @property
     def squawk_list_rect(self) -> pygame.Rect:
         return pygame.Rect(
-            self.pos_x + 12,
-            self.pos_y + 248,
-            self.width - 24,
-            self.height - 302,
+            self.pos_x + Variables.bright_list_x,
+            self.pos_y + Variables.bright_list_top,
+            self.width - Variables.bright_list_width_margin,
+            self.height - Variables.bright_list_bottom_margin,
         )
 
     def update_rect(self):
@@ -61,12 +62,12 @@ class BrightWindow(GenericWindow):
         for index, button in enumerate(self.keypad_buttons):
             row, column = divmod(index, 3)
             button.rect.topleft = (
-                self.pos_x + 14 + column * 64,
-                self.pos_y + 72 + row * 34,
+                self.pos_x + Variables.bright_keypad_left + column * Variables.bright_key_step_x,
+                self.pos_y + Variables.bright_keypad_top + row * Variables.bright_key_step_y,
             )
         self.select_button.rect.topleft = (
-            self.pos_x + 14,
-            self.pos_y + self.height - 42,
+            self.pos_x + Variables.bright_select_button_horizontal_margin,
+            self.pos_y + self.height - Variables.bright_select_button_bottom,
         )
 
     def close(self, args=None):
@@ -76,11 +77,11 @@ class BrightWindow(GenericWindow):
 
     def place_away_from(self, windows, screen_size: tuple[int, int]):
         screen_width, screen_height = screen_size
-        margin = 10
+        margin = Variables.bright_placement_margin
         candidates = (
-            (screen_width - self.width - margin, 60),
+            (screen_width - self.width - margin, Variables.bright_placement_top),
             (screen_width - self.width - margin, screen_height - self.height - margin),
-            (margin, 60),
+            (margin, Variables.bright_placement_top),
             (margin, screen_height - self.height - margin),
         )
         visible_windows = [
@@ -92,7 +93,7 @@ class BrightWindow(GenericWindow):
             candidate = pygame.Rect(x, y, self.width, self.height)
             if (
                 candidate.left >= 0
-                and candidate.top >= 50
+                and                 candidate.top >= Variables.menu_height
                 and candidate.right <= screen_width
                 and candidate.bottom <= screen_height
                 and not any(candidate.colliderect(rect) for rect in visible_windows)
@@ -109,7 +110,7 @@ class BrightWindow(GenericWindow):
             candidate = pygame.Rect(x, y, self.width, self.height)
             if (
                 candidate.left >= 0
-                and candidate.top >= 50
+                and                 candidate.top >= Variables.menu_height
                 and candidate.right <= screen_width
                 and candidate.bottom <= screen_height
                 and not any(candidate.colliderect(rect) for rect in command_windows)
@@ -161,22 +162,43 @@ class BrightWindow(GenericWindow):
         if not self.visible:
             return
         super().draw(surface, font)
-        self._draw_text(surface, font, self.input_buffer or "----", (255, 255, 255),
-                        (self.pos_x + 12, self.pos_y + 34))
-        self._draw_text(surface, font, "Click a squawk to remove", (190, 190, 190),
-                        (self.pos_x + 12, self.pos_y + 218))
+        self._draw_text(
+            surface,
+            font,
+            self.input_buffer or Variables.bright_empty_squawk,
+            Variables.color_white,
+            (self.pos_x + Variables.bright_list_x, self.pos_y + Variables.bright_input_top),
+        )
+        self._draw_text(
+            surface,
+            font,
+            Variables.bright_remove_hint,
+            Variables.color_text_secondary,
+            (self.pos_x + Variables.bright_list_x, self.pos_y + Variables.bright_hint_top),
+        )
 
         list_rect = self.squawk_list_rect
-        pygame.draw.rect(surface, (55, 55, 55), list_rect)
+        pygame.draw.rect(surface, Variables.bright_list_background, list_rect)
         visible_count = max(1, list_rect.height // self.list_row_height)
         self.list_scroll = min(self.list_scroll, max(0, len(self.bright_squawks) - visible_count))
         for row, squawk in enumerate(
             self.bright_squawks[self.list_scroll:self.list_scroll + visible_count]
         ):
             row_y = list_rect.y + row * self.list_row_height
-            self._draw_text(surface, font, squawk, (255, 255, 255), (list_rect.x + 6, row_y + 2))
-            self._draw_text(surface, font, "X", (255, 100, 100),
-                            (list_rect.right - 20, row_y + 2))
+            self._draw_text(
+                surface,
+                font,
+                squawk,
+                Variables.color_white,
+                (list_rect.x + Variables.bright_row_text_x, row_y + Variables.bright_row_text_y),
+            )
+            self._draw_text(
+                surface,
+                font,
+                "X",
+                Variables.color_error_text,
+                (list_rect.right - Variables.bright_delete_x, row_y + Variables.bright_row_text_y),
+            )
 
     @staticmethod
     def _draw_text(surface, font, text, color, position):

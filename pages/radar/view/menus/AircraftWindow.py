@@ -1,5 +1,6 @@
 import pygame
 
+from pages.Variables import Variables
 from pages.radar.data.aircraft_data.Aircraft import Aircraft
 from pages.radar.helpers.level_helper import format_level, parse_level_input
 from pages.radar.view.menus.ClickableButton import ClickableButton
@@ -7,7 +8,7 @@ from pages.radar.view.menus.GenericWindow import GenericWindow
 
 
 class AircraftWindow(GenericWindow):
-    row_height = 27
+    row_height = Variables.aircraft_window_row_height
     fields = (
         ("Callsign", "callsign", str, False),
         ("Type", "type", str, False),
@@ -36,16 +37,22 @@ class AircraftWindow(GenericWindow):
         self.error_message = ""
         self.navigation_point_names: set[str] = set()
         self.navigation_buttons = [
-            ClickableButton(0, 0, mode, 55, 24, self.set_navigation_mode, mode)
-            for mode in ("NAV", "HDG", "APP")
+            ClickableButton(
+                0,
+                0,
+                mode,
+                *Variables.aircraft_window_navigation_button_size,
+                self.set_navigation_mode,
+                mode,
+            )
+            for mode in Variables.aircraft_window_navigation_modes
         ]
         self.button_list.extend(self.navigation_buttons)
         self.fixed_vertical_speed_button = ClickableButton(
             0,
             0,
             "FIX",
-            45,
-            23,
+            *Variables.aircraft_window_fix_button_size,
             self.toggle_fixed_vertical_speed,
         )
         self.button_list.append(self.fixed_vertical_speed_button)
@@ -55,12 +62,14 @@ class AircraftWindow(GenericWindow):
         super().update_rect()
         for index, button in enumerate(self.navigation_buttons):
             button.rect.topleft = (
-                self.pos_x + 10 + index * 62,
-                self.pos_y + self.title_bar_height + 8,
+                self.pos_x + Variables.aircraft_window_navigation_button_x
+                + index * Variables.aircraft_window_navigation_button_step_x,
+                self.pos_y + self.title_bar_height
+                + Variables.aircraft_window_navigation_button_y,
             )
         self.fixed_vertical_speed_button.rect.topleft = (
-            self.pos_x + self.width - 58,
-            self.get_value_rect(11).y,
+            self.pos_x + self.width - Variables.aircraft_window_fix_button_right_margin,
+            self.get_value_rect(Variables.aircraft_window_fix_row).y,
         )
 
     def select_aircraft(self, aircraft: Aircraft):
@@ -94,12 +103,14 @@ class AircraftWindow(GenericWindow):
         self.close()
 
     def get_value_rect(self, row: int) -> pygame.Rect:
-        width = self.width - 235
-        if row == 11:
-            width -= 55
+        width = self.width - Variables.aircraft_window_value_right_margin
+        if row == Variables.aircraft_window_fix_row:
+            width -= Variables.aircraft_window_fix_value_width_reduction
         return pygame.Rect(
-            self.pos_x + 220,
-            self.pos_y + self.title_bar_height + 43 + row * self.row_height,
+            self.pos_x + Variables.aircraft_window_value_left,
+            self.pos_y + self.title_bar_height
+            + Variables.aircraft_window_header_y
+            + row * self.row_height,
             width,
             self.row_height - 4,
         )
@@ -110,22 +121,50 @@ class AircraftWindow(GenericWindow):
 
         super().draw(surface, font)
         if self.aircraft is None:
-            prompt = font.render("Select an aircraft on the radar.", True, (200, 200, 200))
-            surface.blit(prompt, (self.pos_x + 14, self.pos_y + self.title_bar_height + 18))
+            prompt = font.render(
+                Variables.aircraft_window_no_selection_text,
+                True,
+                Variables.color_default_text,
+            )
+            surface.blit(
+                prompt,
+                (
+                    self.pos_x + Variables.aircraft_window_prompt_x,
+                    self.pos_y + self.title_bar_height
+                    + Variables.aircraft_window_prompt_y,
+                ),
+            )
             return
 
         surface.blit(
-            font.render("Navigation", True, (220, 220, 220)),
-            (self.pos_x + 200, self.pos_y + self.title_bar_height + 11),
+            font.render(
+                Variables.aircraft_window_navigation_title,
+                True,
+                Variables.color_text_light,
+            ),
+            (
+                self.pos_x + Variables.aircraft_window_navigation_title_x,
+                self.pos_y + self.title_bar_height
+                + Variables.aircraft_window_navigation_title_y,
+            ),
         )
         for button in self.navigation_buttons:
             button.selected = button.txt == self.aircraft.nav_mode
             self.draw_button(surface, font, button)
 
         for row, (label, attribute, _, editable) in enumerate(self.fields):
-            y = self.pos_y + self.title_bar_height + 43 + row * self.row_height
-            label_surface = font.render(label, True, (220, 220, 220))
-            label_rect = pygame.Rect(self.pos_x + 10, y + 3, 200, self.row_height - 4)
+            y = (
+                self.pos_y + self.title_bar_height
+                + Variables.aircraft_window_header_y
+                + row * self.row_height
+            )
+            label_surface = font.render(label, True, Variables.color_text_light)
+            label_rect = pygame.Rect(
+                self.pos_x + Variables.aircraft_window_label_left,
+                y + Variables.aircraft_window_label_top_inset,
+                Variables.aircraft_window_label_width,
+                self.row_height - Variables.aircraft_window_row_bottom_inset,
+            )
             label_area = pygame.Rect(
                 0,
                 0,
@@ -135,14 +174,16 @@ class AircraftWindow(GenericWindow):
             surface.blit(label_surface, label_rect.topleft, area=label_area)
 
             value_rect = self.get_value_rect(row)
-            if row == 11:
+            if row == Variables.aircraft_window_fix_row:
                 self.fixed_vertical_speed_button.selected = self.aircraft.fixed_vertical_speed
                 self.draw_button(surface, font, self.fixed_vertical_speed_button)
             if editable:
-                pygame.draw.rect(surface, (65, 65, 65), value_rect)
+                pygame.draw.rect(surface, Variables.color_field_background, value_rect)
                 pygame.draw.rect(
                     surface,
-                    (255, 220, 100) if self.editing_field == attribute else (130, 130, 130),
+                    Variables.color_editing
+                    if self.editing_field == attribute
+                    else Variables.color_field_border,
                     value_rect,
                     1,
                 )
@@ -152,14 +193,19 @@ class AircraftWindow(GenericWindow):
                 if self.editing_field == attribute
                 else self.get_display_value(attribute)
             )
-            value_surface = font.render(value, True, (255, 255, 255))
+            value_surface = font.render(value, True, Variables.color_white)
             if self.editing_field == "route" and not self.is_route_valid(self.edit_text):
-                value_surface = font.render(value, True, (255, 70, 70))
-            text_rect = value_surface.get_rect(midleft=(value_rect.x + 5, value_rect.centery))
+                value_surface = font.render(value, True, Variables.color_error)
+            text_rect = value_surface.get_rect(
+                midleft=(value_rect.x + Variables.aircraft_window_value_text_inset, value_rect.centery)
+            )
             value_area = pygame.Rect(
                 0,
                 0,
-                min(value_rect.width - 10, value_surface.get_width()),
+                min(
+                    value_rect.width - Variables.aircraft_window_value_text_width_inset,
+                    value_surface.get_width(),
+                ),
                 value_surface.get_height(),
             )
             surface.blit(value_surface, text_rect, area=value_area)
@@ -167,21 +213,35 @@ class AircraftWindow(GenericWindow):
                 cursor_x = text_rect.x + font.size(self.edit_text[:self.edit_cursor])[0]
                 pygame.draw.line(
                     surface,
-                    (255, 255, 255),
-                    (cursor_x, value_rect.y + 4),
-                    (cursor_x, value_rect.bottom - 4),
-                    1,
+                    Variables.color_white,
+                    (cursor_x, value_rect.y + Variables.aircraft_window_cursor_vertical_inset),
+                    (cursor_x, value_rect.bottom - Variables.aircraft_window_cursor_vertical_inset),
+                    Variables.aircraft_window_cursor_width,
                 )
 
         if self.error_message:
-            error_surface = font.render(self.error_message, True, (255, 120, 120))
+            error_surface = font.render(self.error_message, True, Variables.color_error_detail)
             surface.blit(
                 error_surface,
-                (self.pos_x + 10, self.get_value_rect(len(self.fields) - 1).bottom + 4),
+                (
+                    self.pos_x + Variables.aircraft_window_label_left,
+                    self.get_value_rect(len(self.fields) - 1).bottom
+                    + Variables.aircraft_window_error_gap,
+                ),
             )
 
-        hint_surface = font.render("Click a value to edit; Enter applies; Esc cancels", True, (170, 170, 170))
-        surface.blit(hint_surface, (self.pos_x + 10, self.pos_y + self.height - 20))
+        hint_surface = font.render(
+            Variables.aircraft_window_edit_hint,
+            True,
+            Variables.color_text_muted,
+        )
+        surface.blit(
+            hint_surface,
+            (
+                self.pos_x + Variables.aircraft_window_label_left,
+                self.pos_y + self.height - Variables.aircraft_window_hint_bottom,
+            ),
+        )
 
     def get_display_value(self, attribute: str) -> str:
         value = getattr(self.aircraft, attribute)
@@ -321,9 +381,9 @@ class AircraftWindow(GenericWindow):
         self.fixed_vertical_speed_button.selected = self.aircraft.fixed_vertical_speed
 
     def get_route_cursor(self, mouse_x: int) -> int:
-        value_rect = self.get_value_rect(14)
+        value_rect = self.get_value_rect(len(self.fields) - 1)
         relative_x = mouse_x - value_rect.x - 5
-        font = pygame.font.SysFont("consolas", 14)
+        font = pygame.font.SysFont(Variables.font_family, Variables.font_size)
         for index in range(len(self.edit_text) + 1):
             current_width = font.size(self.edit_text[:index])[0]
             next_width = font.size(self.edit_text[:index + 1])[0] if index < len(self.edit_text) else current_width

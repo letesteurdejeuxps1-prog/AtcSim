@@ -1,6 +1,8 @@
 import pygame
 from typing import Callable
 
+from pages.Variables import Variables
+
 
 class GenericButton:
 
@@ -22,15 +24,15 @@ class GenericButton:
         self.height = height
 
         # Colors
-        self.bg_color = (100, 100, 100)
-        self.hover_bg_color = (130, 130, 130)
-        self.pressed_bg_color = (70, 70, 70)
+        self.bg_color = Variables.button_background
+        self.hover_bg_color = Variables.button_hover_background
+        self.pressed_bg_color = Variables.button_pressed_background
 
-        self.margin_color = (255, 255, 255)
-        self.hover_margin_color = (255, 255, 0)
-        self.pressed_margin_color = (255, 255, 255)
+        self.margin_color = Variables.button_border
+        self.hover_margin_color = Variables.button_hover_border
+        self.pressed_margin_color = Variables.button_border
 
-        self.txt_color = (255, 255, 255)
+        self.txt_color = Variables.color_white
 
         # Content
         self.txt = txt

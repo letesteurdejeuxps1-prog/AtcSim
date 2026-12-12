@@ -2,6 +2,7 @@ import math
 
 import pygame
 
+from pages.Variables import Variables
 from pages.radar.helpers.conversion_helper import (
     world_to_screen_x,
     world_to_screen_y
@@ -17,8 +18,8 @@ class Label:
         # Position relative to aircraft, WORLD coordinates
         # --------------------------------------------------------------
 
-        self.offset_x = 20
-        self.offset_y = 20
+        self.offset_x = Variables.label_initial_offset_x
+        self.offset_y = Variables.label_initial_offset_y
 
         # --------------------------------------------------------------
         # Dragging
@@ -33,12 +34,12 @@ class Label:
         # Display
         # --------------------------------------------------------------
 
-        self.line_height = 16
-        self.buffer = 5
-        self.field_padding_x = 3
-        self.field_padding_y = 1
-        self.border_padding = 7
-        self.field_hover_color = (70, 70, 120)
+        self.line_height = Variables.label_line_height
+        self.buffer = Variables.label_field_buffer
+        self.field_padding_x = Variables.label_field_padding_x
+        self.field_padding_y = Variables.label_field_padding_y
+        self.border_padding = Variables.label_border_padding
+        self.field_hover_color = Variables.color_label_hover
 
         # --------------------------------------------------------------
         # Data
@@ -213,7 +214,7 @@ class Label:
                 text_surface = font.render(
                     str(field_value),
                     True,
-                    (255, 255, 255)
+                    Variables.color_white,
                 )
 
                 field_rect = pygame.Rect(
