@@ -100,7 +100,6 @@ class AircraftWindow(GenericWindow):
         self.aircraft = None
         self.editing_field = None
         self.error_message = ""
-        self.close()
 
     def get_value_rect(self, row: int) -> pygame.Rect:
         width = self.width - Variables.aircraft_window_value_right_margin
