@@ -4,6 +4,7 @@ import random
 from pages.Variables import Variables
 from pages.radar.data.aircraft_data.Label import Label
 from pages.radar.data.aircraft_data.ConditionalClearance import ConditionalClearance
+from pages.radar.helpers.runway_helper import get_localizer_geometry
 
 
 class Aircraft:
@@ -61,6 +62,9 @@ class Aircraft:
         self.nav_waypoint_names: list[str] = []
         self.nav_route_signature = ""
         self.nav_route_index = 0
+        self.aerodromes: list[dict] = []
+        self.approach_runway: dict | None = None
+        self.approach_end: int | None = None
         self.reached_waypoints: list[str] = []
         self.conditional_clearances: list[ConditionalClearance] = []
         self.selected = False
@@ -212,6 +216,68 @@ class Aircraft:
         )
         return (desired_track + correction) % 360
 
+    def set_aerodromes(self, aerodromes: list[dict]):
+        self.aerodromes = aerodromes
+
+    def get_nearest_active_runway(self) -> tuple[dict, int] | None:
+        nearest_runway = None
+        nearest_distance = math.inf
+        for aerodrome in self.aerodromes:
+            for runway in aerodrome["runways"]:
+                runway_end = runway.get("active_end", 1)
+                threshold = runway[f"threshold_{runway_end}_converted"]
+                distance = math.dist((self.pos_x, self.pos_y), threshold)
+                if distance < nearest_distance:
+                    nearest_distance = distance
+                    nearest_runway = runway, runway_end
+        return nearest_runway
+
+    def has_active_approach_runway(self) -> bool:
+        return self.get_nearest_active_runway() is not None
+
+    def clear_for_approach(self) -> bool:
+        active_runway = self.get_nearest_active_runway()
+        if active_runway is None:
+            return False
+
+        self.approach_runway, self.approach_end = active_runway
+        self.nav_mode = "APP"
+        self.requested_turn_direction = "shortest_right_tie"
+        return True
+
+    def cancel_approach(self):
+        self.approach_runway = None
+        self.approach_end = None
+
+    def get_approach_track(self) -> float | None:
+        if self.approach_runway is None or self.approach_end is None:
+            return None
+
+        threshold, outbound = get_localizer_geometry(
+            self.approach_runway,
+            self.approach_end,
+        )
+        relative_x = self.pos_x - threshold[0]
+        relative_y = self.pos_y - threshold[1]
+        along_localizer = relative_x * outbound[0] + relative_y * outbound[1]
+        inbound_heading = math.degrees(
+            math.atan2(-outbound[0], -outbound[1])
+        ) % 360
+        if along_localizer <= 0:
+            return inbound_heading
+
+        target_along = max(
+            0.0,
+            along_localizer - Variables.approach_intercept_lookahead_nm,
+        )
+        target_x = threshold[0] + outbound[0] * target_along
+        target_y = threshold[1] + outbound[1] * target_along
+        delta_x = target_x - self.pos_x
+        delta_y = target_y - self.pos_y
+        if delta_x == 0 and delta_y == 0:
+            return inbound_heading
+        return math.degrees(math.atan2(delta_x, delta_y)) % 360
+
     def update_level(self, elapsed_time: int | float):
         altitude_difference = self.altitude_req - self.altitude_act
         if altitude_difference == 0:
@@ -275,7 +341,12 @@ class Aircraft:
 
     def update_heading(self, elapsed_time: int | float):
         self.rate_of_turn_act = max(0, self.rate_of_turn_req)
-        desired_heading = self.heading_act if self.nav_mode == "NAV" else self.heading_req
+        desired_heading = (
+            self.heading_act
+            if self.nav_mode == "NAV"
+            or (self.nav_mode == "APP" and self.approach_runway is not None)
+            else self.heading_req
+        )
         if self.nav_mode == "NAV" and self.nav_waypoints:
             target_x, target_y = self.nav_waypoints[0]
             distance_to_waypoint = math.hypot(
@@ -294,6 +365,10 @@ class Aircraft:
             delta_y = target_y - self.pos_y
             if delta_x != 0 or delta_y != 0:
                 desired_track = math.degrees(math.atan2(delta_x, delta_y)) % 360
+                desired_heading = self.get_wind_corrected_heading(desired_track)
+        elif self.nav_mode == "APP" and self.approach_runway is not None:
+            desired_track = self.get_approach_track()
+            if desired_track is not None:
                 desired_heading = self.get_wind_corrected_heading(desired_track)
 
         current_heading = self.heading_act % 360

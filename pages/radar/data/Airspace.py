@@ -132,10 +132,16 @@ class Airspace:
             )
             runways = []
             for runway in aerodrome_data.get("rwy", []):
+                active_end = int(runway.get("active_end", 1))
+                if active_end not in (1, 2):
+                    raise ValueError(
+                        f"Runway active_end must be 1 or 2: {runway.get('id', 'unknown')}"
+                    )
                 threshold_1 = self.convert_coordinate(runway["threshold_1"])
                 threshold_2 = self.convert_coordinate(runway["threshold_2"])
                 runways.append({
                     **runway,
+                    "active_end": active_end,
                     "threshold_1_converted": threshold_1,
                     "threshold_2_converted": threshold_2,
                 })

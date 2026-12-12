@@ -6,6 +6,7 @@ from pages.Variables import Variables
 from pages.radar.data.aircraft_data.Aircraft import Aircraft
 from pages.radar.data.airspace_data.Point import Point
 from pages.radar.helpers.conversion_helper import world_to_screen_x, world_to_screen_y
+from pages.radar.helpers.runway_helper import get_localizer_geometry
 from pages.radar.view.Camera import Camera
 from pages.radar.view.menus.GenericButton import GenericButton
 from pages.radar.view.menus.MainMenu import MainMenu
@@ -218,24 +219,48 @@ class Drawer:
             start = runway["threshold_1_converted"]
             end = runway["threshold_2_converted"]
             self.draw_line_radar(
-                *start, *end, Variables.color_runway, Variables.runway_line_width
+                *start, *end, Variables.color_runway_map, Variables.runway_line_width
             )
-            for name, threshold in (
-                (runway.get("name_1", ""), start),
-                (runway.get("name_2", ""), end),
-            ):
-                if name:
-                    screen_position = self.world_to_screen(threshold)
-                    text = self.font.render(name, True, Variables.color_runway)
-                    self.surface.blit(
-                        text,
-                        text.get_rect(
-                            center=(
-                                screen_position[0],
-                                screen_position[1] - Variables.runway_label_vertical_offset_px,
-                            )
-                        ),
-                    )
+            self.draw_localizer(runway)
+
+    def draw_localizer(self, runway: dict):
+        active_end = runway.get("active_end", 1)
+        threshold, direction = get_localizer_geometry(runway, active_end)
+
+        dash_length = Variables.localizer_dash_length_nm
+        gap_length = Variables.localizer_gap_length_nm
+        localizer_length = Variables.localizer_length_nm
+        if dash_length <= 0 or gap_length < 0 or localizer_length <= 0:
+            return
+
+        distance = 0.0
+        while distance < localizer_length:
+            dash_end = min(distance + dash_length, localizer_length)
+            self.draw_line_radar(
+                threshold[0] + direction[0] * distance,
+                threshold[1] + direction[1] * distance,
+                threshold[0] + direction[0] * dash_end,
+                threshold[1] + direction[1] * dash_end,
+                Variables.color_localizer,
+                Variables.localizer_line_width,
+            )
+            distance = dash_end + gap_length
+
+        perpendicular = (-direction[1], direction[0])
+        for guide_distance in Variables.localizer_guide_distances_nm:
+            if not 0 <= guide_distance <= localizer_length:
+                continue
+            center_x = threshold[0] + direction[0] * guide_distance
+            center_y = threshold[1] + direction[1] * guide_distance
+            half_width = Variables.localizer_guide_half_width_nm
+            self.draw_line_radar(
+                center_x - perpendicular[0] * half_width,
+                center_y - perpendicular[1] * half_width,
+                center_x + perpendicular[0] * half_width,
+                center_y + perpendicular[1] * half_width,
+                Variables.color_localizer,
+                Variables.localizer_line_width,
+            )
 
     def draw_acft(self, acft: Aircraft, show_history: bool = True):
         if show_history:

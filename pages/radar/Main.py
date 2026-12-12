@@ -12,6 +12,7 @@ from pages.radar.view.Camera import Camera
 from pages.radar.view.QDM import QDMTool
 from pages.radar.view.Screen import Screen
 from pages.radar.view.menus.AircraftWindow import AircraftWindow
+from pages.radar.view.menus.AerodromeWindow import AerodromeWindow
 from pages.radar.view.menus.BrightWindow import BrightWindow
 from pages.radar.view.menus.CommandWindow import CommandWindow
 from pages.radar.view.menus.ConditionalClearanceWindow import ConditionalClearanceWindow
@@ -74,6 +75,7 @@ class Main:
             + Variables.initial_simulation_second
         )
         self.aircraft_window = AircraftWindow(*Variables.aircraft_window_geometry)
+        self.aerodrome_window = AerodromeWindow(*Variables.aerodrome_window_geometry)
         self.meteo_window = MeteoWindow(*Variables.meteo_window_geometry[:2])
         self.command_window = CommandWindow(
             *Variables.command_window_geometry[:2],
@@ -96,6 +98,7 @@ class Main:
             self.aircraft_handler.mode_to_switch,
             self.toggle_trails,
             self.open_aircraft_window,
+            self.open_aerodrome_window,
             self.open_meteo_window,
             self.open_command_window,
             self.open_bright_window,
@@ -105,6 +108,9 @@ class Main:
         )
         self.aircraft_window.visibility_changed_callback = (
             lambda visible: self.main_menu.set_window_button_selected("Aircraft", visible)
+        )
+        self.aerodrome_window.visibility_changed_callback = (
+            lambda visible: self.main_menu.set_window_button_selected("AD", visible)
         )
         self.command_window.visibility_changed_callback = (
             lambda visible: self.main_menu.set_window_button_selected("CMD", visible)
@@ -120,6 +126,7 @@ class Main:
         )
         self.screen = Screen(self.main_surface, self.root_directory, self.camera, self.variables, self.main_menu)
         self.screen.add_window(self.aircraft_window)
+        self.screen.add_window(self.aerodrome_window)
         self.screen.add_window(self.meteo_window)
         self.screen.add_window(self.command_window)
         self.screen.add_window(self.bright_window)
@@ -147,6 +154,12 @@ class Main:
 
     def open_meteo_window(self, args=None):
         self.meteo_window.open()
+
+    def open_aerodrome_window(self, visible: bool = True):
+        if visible:
+            self.aerodrome_window.open()
+        else:
+            self.aerodrome_window.close()
 
     def open_command_window(self, visible: bool = True):
         if visible:
@@ -181,12 +194,14 @@ class Main:
         self.variables.display_width_half = self.variables.display_width // 2
         self.variables.display_height_half = self.variables.display_height // 2
         self.load_airspace()
+        self.aerodrome_window.set_aerodromes(self.airspace.aerodromes)
         self.camera.set_center(
             self.variables.display_width,
             self.variables.display_height
         )
         # TODO: REMOVE NEXT LINE AFTER DEBUG
         self.test_init()
+        self.aircraft_handler.set_aerodromes(self.airspace.aerodromes)
         navigation_points = {}
         for point in self.airspace.points:
             navigation_points[point.name.upper()] = (point.pos_x, point.pos_y)

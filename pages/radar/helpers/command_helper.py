@@ -1,5 +1,6 @@
 from pages.radar.data.aircraft_data.Aircraft import Aircraft
 from pages.radar.helpers.level_helper import parse_level_input
+from pages.Variables import Variables
 
 
 def apply_commands(
@@ -10,6 +11,7 @@ def apply_commands(
         if command in ("right", "left", "heading"):
             aircraft.heading_req = int(value)
             aircraft.nav_mode = "HDG"
+            aircraft.cancel_approach()
             aircraft.requested_turn_direction = {
                 "right": "right",
                 "left": "left",
@@ -25,6 +27,7 @@ def apply_commands(
         elif command == "speed":
             aircraft.ias_req = int(value)
         elif command == "direct":
+            aircraft.cancel_approach()
             route = aircraft.route.split()
             point = value.upper()
             route_index = next(
@@ -36,3 +39,6 @@ def apply_commands(
             )
             aircraft.nav_route_signature = ""
             aircraft.nav_mode = "NAV"
+        elif command == "approach":
+            if not aircraft.clear_for_approach():
+                raise ValueError(Variables.command_no_active_runway_error)

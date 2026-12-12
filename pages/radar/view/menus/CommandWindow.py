@@ -325,6 +325,9 @@ class CommandWindow(GenericWindow):
         return start
 
     def parse_command(self, command: str) -> tuple[str, str, int | None]:
+        if command.upper() == Variables.approach_clearance_command:
+            return "approach", "", None
+
         match = self.command_pattern.fullmatch(command.upper())
         if match is None:
             raise ValueError(f"Invalid command: {command}")
@@ -379,10 +382,12 @@ class CommandWindow(GenericWindow):
                 raise ValueError("Enter a command")
             if tokens[0].startswith(Variables.command_conditional_symbol):
                 clearance = self.parse_conditional_clearance(tokens)
+                self.validate_approach_commands(aircraft, clearance.commands)
                 aircraft.conditional_clearances.append(clearance)
                 self.error_message = ""
                 return True
             commands = [self.parse_command(command) for command in tokens]
+            self.validate_approach_commands(aircraft, commands)
         except ValueError as error:
             self.error_message = str(error)
             return False
@@ -391,6 +396,17 @@ class CommandWindow(GenericWindow):
 
         self.error_message = ""
         return True
+
+    @staticmethod
+    def validate_approach_commands(
+        aircraft: Aircraft,
+        commands: list[tuple[str, str, int | None]],
+    ):
+        if (
+            any(command[0] == "approach" for command in commands)
+            and not aircraft.has_active_approach_runway()
+        ):
+            raise ValueError(Variables.command_no_active_runway_error)
 
     def parse_conditional_clearance(self, tokens: list[str]) -> ConditionalClearance:
         trigger = tokens[0].upper()

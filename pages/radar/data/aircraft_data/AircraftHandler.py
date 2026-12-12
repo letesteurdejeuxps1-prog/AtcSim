@@ -9,6 +9,7 @@ class AircraftHandler:
         self.trails_enabled = True
         self.aircraft_list: list[Aircraft] = []
         self.navigation_points: dict[str, tuple[float, float]] = {}
+        self.aerodromes: list[dict] = []
 
     def update(self, radar_elapsed_time, simulation_time_seconds: float = 0):
         if radar_elapsed_time is None:
@@ -33,6 +34,11 @@ class AircraftHandler:
             aircraft.nav_route_signature = ""
             aircraft.configure_route(points)
 
+    def set_aerodromes(self, aerodromes: list[dict]):
+        self.aerodromes = aerodromes
+        for aircraft in self.aircraft_list:
+            aircraft.set_aerodromes(aerodromes)
+
     def set_prl_length(self, duration_in_sec: int):
         for aircraft in self.aircraft_list:
             aircraft.prl_length_in_sec = duration_in_sec
@@ -51,3 +57,5 @@ class AircraftHandler:
 
     def testing_populate_list(self, list_of_acft: list[Aircraft]):
         self.aircraft_list = list_of_acft
+        for aircraft in self.aircraft_list:
+            aircraft.set_aerodromes(self.aerodromes)

@@ -181,6 +181,7 @@ class Variables:
         "S": 32,
         "V": 32,
         "Aircraft": 60,
+        "AD": 34,
         "Meteo": 48,
         "CMD": 32,
         "INFO": 36,
@@ -199,7 +200,7 @@ class Variables:
     }
     menu_button_groups: tuple[set[str], ...] = (
         {"A", "S", "V"},
-        {"Aircraft", "Meteo", "CMD", "COND", "INFO"},
+        {"Aircraft", "AD", "Meteo", "CMD", "COND", "INFO"},
         {"BRIGHT", "QDM"},
         {"0", "0.5", "1", "2", "3", "4", "5", "10", "Dots"},
     )
@@ -244,6 +245,7 @@ class Variables:
 
     # Window geometry uses screen pixels, ordered as (x, y, width, height).
     aircraft_window_geometry: tuple[int, int, int, int] = (20, 70, 460, 500)
+    aerodrome_window_geometry: tuple[int, int, int, int] = (500, 70, 380, 340)
     meteo_window_geometry: tuple[int, int, int, int] = (500, 70, 300, 150)
     command_window_geometry: tuple[int, int, int, int] = (500, 240, 500, 190)
     bright_window_geometry: tuple[int, int] = (1040, 60)
@@ -278,6 +280,22 @@ class Variables:
     aircraft_window_navigation_title: str = "Navigation"
     aircraft_window_edit_hint: str = "Click a value to edit; Enter applies; Esc cancels"
 
+    # Aerodrome/runway window layout. The list scrolls if it exceeds the window.
+    aerodrome_window_title: str = "Aerodromes"
+    aerodrome_window_row_height: int = 28
+    aerodrome_window_content_top: int = 8
+    aerodrome_window_content_bottom: int = 8
+    aerodrome_window_horizontal_margin: int = 12
+    aerodrome_window_switch_button_width: int = 64
+    aerodrome_window_switch_button_height: int = 22
+    aerodrome_window_switch_button_text: str = "SWITCH"
+    aerodrome_window_runway_prefix: str = "RWY "
+    aerodrome_window_ils_gp_template: str = " (ILS GP {altitude}ft)"
+    aerodrome_window_missing_runways_text: str = "No runways configured"
+    aerodrome_window_heading_color: tuple[int, int, int] = (255, 255, 255)
+    aerodrome_window_runway_color: tuple[int, int, int] = (220, 220, 220)
+    aerodrome_window_button_gap: int = 8
+
     # Command-entry window layout, editing, and keypad behavior.
     command_window_callsign_x: int = 12
     command_window_callsign_y: int = 38
@@ -303,6 +321,7 @@ class Variables:
     }
     command_no_selection_text: str = "No aircraft selected"
     command_select_aircraft_error: str = "Select an aircraft first"
+    command_no_active_runway_error: str = "No active runway available for approach"
     command_window_title: str = "Commands"
     command_preview_prefix: str = "Command: "
     conditional_keypad_digit: str = "5"
@@ -380,6 +399,16 @@ class Variables:
     airspace_label_vertical_offset_px: int = 8
     runway_line_width: int = 3
     runway_label_vertical_offset_px: int = 10
+    color_runway_map: tuple[int, int, int] = (85, 85, 85)
+    color_localizer: tuple[int, int, int] = (100, 190, 255)
+    localizer_length_nm: float = 20.0
+    localizer_dash_length_nm: float = 1.0
+    localizer_gap_length_nm: float = 1.0
+    localizer_guide_distances_nm: tuple[float, ...] = (10.0, 15.0, 20.0)
+    localizer_guide_half_width_nm: float = 1.0
+    localizer_line_width: int = 2
+    approach_intercept_lookahead_nm: float = 5.0
+    approach_clearance_command: str = "CI"
     airspace_altitude_ground_label: str = "GND"
 
     # Aircraft route preview and estimated-time display.

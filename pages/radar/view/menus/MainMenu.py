@@ -15,6 +15,7 @@ class MainMenu:
             set_label_mode_callback,
             toggle_trails_callback,
             open_aircraft_callback,
+            open_aerodrome_callback,
             open_meteo_callback,
             open_command_callback,
             open_bright_callback,
@@ -26,6 +27,7 @@ class MainMenu:
         self.set_label_mode_callback = set_label_mode_callback
         self.toggle_trails_callback = toggle_trails_callback
         self.open_aircraft_callback = open_aircraft_callback
+        self.open_aerodrome_callback = open_aerodrome_callback
         self.open_meteo_callback = open_meteo_callback
         self.open_command_callback = open_command_callback
         self.open_bright_callback = open_bright_callback
@@ -84,7 +86,7 @@ class MainMenu:
             button.selected = Variables.menu_selected_by_default.get(txt, False)
 
             self.button_list.append(button)
-            if txt in ("Aircraft", "CMD", "COND", "INFO", "BRIGHT", "QDM"):
+            if txt in ("Aircraft", "AD", "CMD", "COND", "INFO", "BRIGHT", "QDM"):
                 self.window_buttons[txt] = button
             button_x_pos += button.width + self.padding_right
 
@@ -198,6 +200,13 @@ class MainMenu:
                 Variables.menu_button_widths["Aircraft"],
                 self.button_action_toggle_window,
                 "Aircraft"
+            ),
+            (
+                "AD",
+                ClickableButton,
+                Variables.menu_button_widths["AD"],
+                self.button_action_toggle_window,
+                "AD"
             ),
             (
                 "Meteo",
@@ -323,6 +332,8 @@ class MainMenu:
         callback = (
             self.open_aircraft_callback
             if window_name == "Aircraft"
+            else self.open_aerodrome_callback
+            if window_name == "AD"
             else self.open_command_callback
             if window_name == "CMD"
             else self.open_info_callback
