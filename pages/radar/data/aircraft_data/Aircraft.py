@@ -3,7 +3,6 @@ import math
 from pages.Variables import Variables
 from pages.radar.data.aircraft_data.Label import Label
 from pages.radar.data.aircraft_data.ConditionalClearance import ConditionalClearance
-from pages.radar.helpers.math_helper import get_cos_angle, get_rad_angle, get_sin_angle
 
 
 class Aircraft:
@@ -79,8 +78,8 @@ class Aircraft:
     def update_acft(self, elapsed_time_ms: int):
         elapsed_time = elapsed_time_ms / Variables.milliseconds_per_second
         self.reached_waypoints = []
-        self.update_speed()
         self.update_level(elapsed_time)
+        self.update_speed(elapsed_time)
         self.update_heading(elapsed_time)
         self.move(elapsed_time)
         self.add_history_position()
@@ -91,9 +90,100 @@ class Aircraft:
         if len(self.history_positions) > self.max_history_dots:
             del self.history_positions[:-self.max_history_dots]
 
-    def update_speed(self):
-        # TODO Calc GS
-        self.gs = self.ias_act
+    def update_speed(self, elapsed_time: int | float):
+        requested_speed = max(0.0, float(self.ias_req))
+        speed_difference = requested_speed - self.ias_act
+        max_speed_change = (
+            Variables.aircraft_speed_change_rate_knots_per_second
+            * elapsed_time
+        )
+        if abs(speed_difference) <= max_speed_change:
+            self.ias_act = requested_speed
+        elif speed_difference > 0:
+            self.ias_act += max_speed_change
+        else:
+            self.ias_act -= max_speed_change
+        self.gs = self.get_ground_speed_knots()
+
+    def get_true_airspeed_knots(self) -> float:
+        altitude_m = max(0.0, self.altitude_act) * Variables.feet_to_meters
+        sea_level_temperature = Variables.isa_sea_level_temperature_kelvin
+        lapse_rate = Variables.isa_troposphere_lapse_rate_kelvin_per_meter
+        tropopause_altitude = Variables.isa_troposphere_top_meters
+        tropopause_temperature = Variables.isa_troposphere_top_temperature_kelvin
+
+        if altitude_m <= tropopause_altitude:
+            temperature_ratio = (
+                1 - lapse_rate * altitude_m / sea_level_temperature
+            )
+            density_ratio = (
+                temperature_ratio
+                ** Variables.isa_troposphere_pressure_ratio_exponent
+            )
+        else:
+            tropopause_temperature_ratio = (
+                tropopause_temperature / sea_level_temperature
+            )
+            pressure_ratio_at_tropopause = (
+                tropopause_temperature_ratio
+                ** Variables.isa_troposphere_temperature_ratio_exponent
+            )
+            pressure_ratio = pressure_ratio_at_tropopause * math.exp(
+                -Variables.isa_gravity_meters_per_second_squared
+                * (altitude_m - tropopause_altitude)
+                / (
+                    Variables.isa_air_gas_constant_joules_per_kg_kelvin
+                    * tropopause_temperature
+                )
+            )
+            density_ratio = pressure_ratio / tropopause_temperature_ratio
+
+        density_ratio = max(density_ratio, Variables.air_density_ratio_minimum)
+        return max(0.0, self.ias_act) / math.sqrt(density_ratio)
+
+    def get_wind_velocity_knots(self) -> tuple[float, float]:
+        wind_toward = math.radians(
+            (Variables.wind_direction_from_degrees + 180) % 360
+        )
+        return (
+            Variables.wind_speed_knots * math.sin(wind_toward),
+            Variables.wind_speed_knots * math.cos(wind_toward),
+        )
+
+    def get_ground_velocity_knots(
+        self,
+        heading: float | None = None,
+    ) -> tuple[float, float]:
+        heading_radians = math.radians(
+            self.heading_act if heading is None else heading
+        )
+        true_airspeed = self.get_true_airspeed_knots()
+        wind_east, wind_north = self.get_wind_velocity_knots()
+        return (
+            true_airspeed * math.sin(heading_radians) + wind_east,
+            true_airspeed * math.cos(heading_radians) + wind_north,
+        )
+
+    def get_ground_speed_knots(self) -> float:
+        return math.hypot(*self.get_ground_velocity_knots())
+
+    def get_wind_corrected_heading(self, desired_track: float) -> float:
+        true_airspeed = self.get_true_airspeed_knots()
+        if true_airspeed <= 0:
+            return desired_track % 360
+
+        track_radians = math.radians(desired_track)
+        wind_east, wind_north = self.get_wind_velocity_knots()
+        crosswind = (
+            wind_east * math.cos(track_radians)
+            - wind_north * math.sin(track_radians)
+        )
+        correction = math.degrees(
+            math.asin(
+                max(-1.0, min(1.0, -crosswind / true_airspeed))
+            )
+        )
+        return (desired_track + correction) % 360
 
     def update_level(self, elapsed_time: int | float):
         altitude_difference = self.altitude_req - self.altitude_act
@@ -138,7 +228,8 @@ class Aircraft:
             delta_x = target_x - self.pos_x
             delta_y = target_y - self.pos_y
             if delta_x != 0 or delta_y != 0:
-                desired_heading = math.degrees(math.atan2(delta_x, delta_y)) % 360
+                desired_track = math.degrees(math.atan2(delta_x, delta_y)) % 360
+                desired_heading = self.get_wind_corrected_heading(desired_track)
 
         current_heading = self.heading_act % 360
         heading_difference = (desired_heading - current_heading + 180) % 360 - 180
@@ -210,26 +301,22 @@ class Aircraft:
                 clearance.fired = True
 
     def move(self, elapsed_time: int | float):
+        self.gs = self.get_ground_speed_knots()
         next_x, next_y = self.next_pos(elapsed_time)
         self.pos_x = next_x
         self.pos_y = next_y
 
     def next_pos(self, amount_of_sec):
-
-        r_angle = get_rad_angle(self.heading_act)
-
+        ground_velocity_east, ground_velocity_north = self.get_ground_velocity_knots()
+        distance_nm = amount_of_sec / Variables.seconds_per_hour
         next_x = (
             self.pos_x
-            + get_cos_angle(r_angle)
-            * self.get_gs_speed_per_sec()
-            * amount_of_sec
+            + ground_velocity_east * distance_nm
         )
 
         next_y = (
             self.pos_y
-            + get_sin_angle(r_angle)
-            * self.get_gs_speed_per_sec()
-            * amount_of_sec
+            + ground_velocity_north * distance_nm
         )
 
         return next_x, next_y

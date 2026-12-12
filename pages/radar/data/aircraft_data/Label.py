@@ -118,7 +118,7 @@ class Label:
 
         if self.should_display_mode_v:
             velocity_data = [
-                ("gs", str(aircraft.gs)),
+                ("gs", str(round(aircraft.gs))),
                 (
                     "req_vertical_speed",
                     str(aircraft.rate_of_climb_req)

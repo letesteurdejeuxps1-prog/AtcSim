@@ -31,6 +31,8 @@ class Variables:
     transition_level_fl: int = 55
     default_climb_rate_fpm: int = 1500
     default_turn_rate_dps: float = 3.0
+    # IAS accelerates/decelerates at this many knots per simulation second.
+    aircraft_speed_change_rate_knots_per_second: float = 1.0
     default_prl_length_seconds: int = 60
     default_airspace_zoom: int = 1
     default_airspace_file: str = "ESSH.json"
@@ -102,6 +104,23 @@ class Variables:
     aircraft_initial_nav_mode: str = "HDG"
     aircraft_initial_vertical_speed_fpm: int = 0
     aircraft_initial_acceleration_gradient: int = 0
+
+    # Wind direction is meteorological "from" direction, clockwise from north.
+    # The wind vector is applied to aircraft movement and ground-speed display.
+    wind_direction_from_degrees: float = 60.0
+    wind_speed_knots: float = 8.0
+
+    # ISA constants used to estimate true airspeed from indicated airspeed.
+    feet_to_meters: float = 0.3048
+    isa_sea_level_temperature_kelvin: float = 288.15
+    isa_troposphere_lapse_rate_kelvin_per_meter: float = 0.0065
+    isa_troposphere_top_meters: float = 11000.0
+    isa_troposphere_temperature_ratio_exponent: float = 5.25588
+    isa_troposphere_pressure_ratio_exponent: float = 4.25588
+    isa_troposphere_top_temperature_kelvin: float = 216.65
+    isa_gravity_meters_per_second_squared: float = 9.80665
+    isa_air_gas_constant_joules_per_kg_kelvin: float = 287.05
+    air_density_ratio_minimum: float = 0.000001
 
     # Label layout in pixels (label offsets are world coordinates).
     label_initial_offset_x: int = 20
