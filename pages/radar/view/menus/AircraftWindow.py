@@ -249,6 +249,8 @@ class AircraftWindow(GenericWindow):
             return format_level(value)
         if attribute in ("heading_act", "ias_act", "gs"):
             return str(round(value))
+        if attribute in ("rate_of_climb_act", "rate_of_climb_req"):
+            return str(round(value))
         if attribute in ("rate_of_turn_act", "rate_of_turn_req"):
             return str(round(value * 60))
         return str(value)

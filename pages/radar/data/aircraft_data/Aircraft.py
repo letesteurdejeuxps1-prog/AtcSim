@@ -192,21 +192,59 @@ class Aircraft:
             return
 
         climb_direction = 1 if altitude_difference > 0 else -1
-        climb_rate = (
+        requested_rate = (
             abs(self.rate_of_climb_req)
             if self.fixed_vertical_speed
             else Variables.default_climb_rate_fpm
         )
-        self.rate_of_climb_act = climb_direction * climb_rate
+        elapsed_time = max(0.0, elapsed_time)
+        current_rate_toward_level = self.rate_of_climb_act * climb_direction
+        distance_to_level = abs(altitude_difference)
+        estimated_distance_this_step = (
+            max(0.0, current_rate_toward_level)
+            * elapsed_time
+            / Variables.seconds_per_minute
+        )
+        distance_after_step = max(
+            0.0,
+            distance_to_level - estimated_distance_this_step,
+        )
+        braking_rate_limit = math.sqrt(
+            2
+            * Variables.aircraft_climb_deceleration_fpm_per_second
+            * Variables.seconds_per_minute
+            * distance_after_step
+        )
+        target_rate_toward_level = min(requested_rate, braking_rate_limit)
+        target_rate = target_rate_toward_level * climb_direction
+
+        rate_difference = target_rate - self.rate_of_climb_act
+        rate_change_per_second = (
+            Variables.aircraft_climb_deceleration_fpm_per_second
+            if self.rate_of_climb_act * rate_difference < 0
+            else Variables.aircraft_climb_acceleration_fpm_per_second
+        )
+        max_rate_change = rate_change_per_second * elapsed_time
+        rate_change = max(
+            -max_rate_change,
+            min(rate_difference, max_rate_change),
+        )
+        next_rate = self.rate_of_climb_act + rate_change
+        average_rate_toward_level = (
+            self.rate_of_climb_act + next_rate
+        ) * climb_direction / 2
         altitude_change = (
-            climb_rate * elapsed_time / Variables.seconds_per_minute
+            average_rate_toward_level
+            * elapsed_time
+            / Variables.seconds_per_minute
         )
 
-        if abs(altitude_difference) <= altitude_change:
+        if altitude_change >= distance_to_level:
             self.altitude_act = self.altitude_req
             self.rate_of_climb_act = 0
         else:
-            self.altitude_act += round(climb_direction * altitude_change)
+            self.altitude_act += climb_direction * altitude_change
+            self.rate_of_climb_act = next_rate
 
     def update_heading(self, elapsed_time: int | float):
         self.rate_of_turn_act = max(0, self.rate_of_turn_req)

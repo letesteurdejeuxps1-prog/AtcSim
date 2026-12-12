@@ -118,15 +118,25 @@ class Label:
 
         if self.should_display_mode_v:
             velocity_data = [
-                ("gs", str(round(aircraft.gs))),
-                (
-                    "req_vertical_speed",
-                    str(aircraft.rate_of_climb_req)
-                    if aircraft.fixed_vertical_speed
-                    else "",
-                ),
-                ("act_vertical_speed", str(aircraft.rate_of_climb_act)),
+                ("gs", f"{round(aircraft.gs)} {Variables.label_speed_unit}"),
             ]
+            if aircraft.fixed_vertical_speed and aircraft.rate_of_climb_req != 0:
+                velocity_data.append(
+                    (
+                        "req_vertical_speed",
+                        f"{aircraft.rate_of_climb_req} "
+                        f"{Variables.label_vertical_speed_unit}",
+                    )
+                )
+            actual_vertical_speed = round(aircraft.rate_of_climb_act)
+            if actual_vertical_speed != 0:
+                velocity_data.append(
+                    (
+                        "act_vertical_speed",
+                        f"{actual_vertical_speed} "
+                        f"{Variables.label_vertical_speed_unit}",
+                    )
+                )
         else:
             velocity_data = [
                 ("gs", ''),

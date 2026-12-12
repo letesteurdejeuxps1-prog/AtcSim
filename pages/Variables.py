@@ -33,6 +33,9 @@ class Variables:
     default_turn_rate_dps: float = 3.0
     # IAS accelerates/decelerates at this many knots per simulation second.
     aircraft_speed_change_rate_knots_per_second: float = 1.0
+    # Vertical acceleration/deceleration in feet per minute per second.
+    aircraft_climb_acceleration_fpm_per_second: float = 100.0
+    aircraft_climb_deceleration_fpm_per_second: float = 100.0
     default_prl_length_seconds: int = 60
     default_airspace_zoom: int = 1
     default_airspace_file: str = "ESSH.json"
@@ -104,6 +107,8 @@ class Variables:
     aircraft_initial_nav_mode: str = "HDG"
     aircraft_initial_vertical_speed_fpm: int = 0
     aircraft_initial_acceleration_gradient: int = 0
+    label_speed_unit: str = "Kts"
+    label_vertical_speed_unit: str = "ft/min"
 
     # Wind direction is meteorological "from" direction, clockwise from north.
     # The wind vector is applied to aircraft movement and ground-speed display.

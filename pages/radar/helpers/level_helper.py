@@ -5,15 +5,15 @@ from pages.Variables import Variables
 TRANSITION_LEVEL_FL = Variables.transition_level_fl
 
 
-def format_level(altitude_ft: int) -> str:
+def format_level(altitude_ft: int | float) -> str:
     if altitude_ft >= Variables.transition_level_fl * 100:
-        return f"FL{altitude_ft // 100:03d}"
+        return f"FL{int(altitude_ft // 100):03d}"
 
-    return f"{altitude_ft:,} ft"
+    return f"{round(altitude_ft):,} ft"
 
 
-def format_label_level(altitude_ft: int) -> str:
-    return str(altitude_ft // 100)
+def format_label_level(altitude_ft: int | float) -> str:
+    return str(int(altitude_ft // 100))
 
 
 def parse_level_input(value: str) -> int:
